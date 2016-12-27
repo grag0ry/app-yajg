@@ -8,6 +8,7 @@ use utf8;
 use Getopt::Long qw(:config no_ignore_case bundling no_auto_abbrev);
 use Pod::Usage qw();
 use JSON::XS qw();
+use Data::Dumper;
 
 sub usage ($;$) {
     my ($exitval, $full) = @_;
