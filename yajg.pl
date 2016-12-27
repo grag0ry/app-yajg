@@ -37,11 +37,19 @@ sub read_file () {
     return;
 }
 
+sub highlight ($$) {
+    my ($string, $lang) = @_;
+    open (my $highlight, '|-', 'highlight', '-O', 'ansi', '-S', $lang)
+        or die $!;
+    print $highlight $string;
+    close $highlight;
+}
+
 my %OUT = (
     'ddp' => sub {
         my ($data, $args) = @_;
         eval { require Data::Printer } or die "Can't use ddp: $@\n";
-        my $ddp = Data::Printer::np($data);
+        my $ddp = Data::Printer::np($data, colored => $args->{'color'});
         say $ddp;
     },
     'json' => sub {
@@ -56,7 +64,12 @@ my %OUT = (
               ->encode($data)
         };
         warn("$@\n"), return if $@;
-        print $json;
+        if ($args->{'color'}) {
+            highlight($json, 'js');
+        }
+        else {
+            print $json;
+        }
     },
     'perl' => sub {
         my ($data, $args) = @_;
@@ -72,7 +85,12 @@ my %OUT = (
               ->Dump()
         };
         warn("$@\n"), return if $@;
-        print $perl;
+        if ($args->{'color'}) {
+            highlight($perl, 'perl');
+        }
+        else {
+            print $perl;
+        }
     },
 );
 
@@ -101,7 +119,9 @@ $options->{'filename'} = 1 if @ARGV > 1;
 
 while (read_file) {
     say $ARGV if $options->{'filename'};
-    $OUT{ $options->{'output'} }->($_, {});
+    $OUT{ $options->{'output'} }->($_, {
+            color => $options->{'color'},
+    });
 }
 
 __END__
