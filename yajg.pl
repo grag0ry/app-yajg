@@ -19,11 +19,13 @@ sub usage ($;$) {
     );
 }
 
+sub warn_without_line {
+    warn shift =~ s/at \Q$0\E line [0-9]++(?:\.|, <> (?:chunk|line) [0-9]++\.)//r
+}
+
 sub read_file () {
     local $/;
-    local $SIG{__WARN__} = sub {
-        warn shift =~ s/at \Q$0\E line [0-9]++(?:\.|, <> chunk [0-9]++\.)//r
-    };
+    local $SIG{__WARN__} = \&warn_without_line;
     while (<>) {
         utf8::encode($_);
         $_ = eval { JSON::XS::decode_json($_) };
@@ -34,23 +36,72 @@ sub read_file () {
     return;
 }
 
+my %OUT = (
+    'ddp' => sub {
+        my ($data, $args) = @_;
+        eval { require Data::Printer } or die "Can't use ddp: $@\n";
+        my $ddp = Data::Printer::np($data);
+        say $ddp;
+    },
+    'json' => sub {
+        my ($data, $args) = @_;
+        local $SIG{__WARN__} = \&warn_without_line;
+        my $json = eval {
+            JSON::XS
+              ->new
+              ->pretty
+              ->allow_nonref
+              ->canonical
+              ->encode($data)
+        };
+        warn("$@\n"), return if $@;
+        print $json;
+    },
+    'perl' => sub {
+        my ($data, $args) = @_;
+        local $SIG{__WARN__} = \&warn_without_line;
+        local $Data::Dumper::Useperl = 1;
+        my $perl = eval {
+            Data::Dumper->new([$data])
+              ->Indent(1)
+              ->Pair(' => ')
+              ->Terse(1)
+              ->Sortkeys(1)
+              ->Useqq(0)
+              ->Dump()
+        };
+        warn("$@\n"), return if $@;
+        print $perl;
+    },
+);
+
 my @options = qw(
   help|h!
-  olor|c!
+  color|c!
+  output|o:s
+  filename!
 );
 
 my $options = {
-    color => -t STDOUT,
+    color    => -t STDOUT,
+    output   => 'json',
+    filename => 0,
 };
 
 GetOptions($options, @options) or usage(1);
 
+die 'output must be one of ' . join(' ' => map {"'$_'"} sort keys %OUT) . "\n"
+  unless $OUT{ $options->{'output'} };
+
 usage(0, 'full') if $options->{'help'};
 usage(1, 'full') if -t STDIN and not @ARGV;
 
-# while (read_file) {
-#     $_;
-# }
+$options->{'filename'} = 1 if @ARGV > 1;
+
+while (read_file) {
+    say $ARGV if $options->{'filename'};
+    $OUT{ $options->{'output'} }->($_, {});
+}
 
 __END__
 
@@ -72,11 +123,25 @@ sample [OPTIONS]... [FILE]...
 
 =over 8
 
-=item B<-h, --help>S<      >display this help message
+=item B<-h, --help>S<         >display this help message
 
-=item B<-c, --color>S<     >force enable color
+=item
 
-=item S<    >B<--no-color>S<  >force disable color
+=item B<-c, --color>S<        >force enable color
+
+=item S<    >B<--no-color>S<     >force disable color
+
+=item
+
+=item S<    >B<--filename>S<     >print file names
+
+=item S<    >B<--no-filenameS<  >hide file namse
+
+=item
+
+=item B<-o, --output>S<       >specify output format:
+
+=item S<                   >json perl or ddp (via Data::Printer)
 
 =back
 
