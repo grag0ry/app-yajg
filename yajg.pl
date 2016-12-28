@@ -9,7 +9,6 @@ use Getopt::Long qw(:config no_ignore_case bundling no_auto_abbrev);
 use Pod::Usage qw();
 use JSON::XS qw();
 use Data::Dumper;
-use IPC::Open2 qw();
 
 my $CAN_DDP;
 my $DDP_ERR;
@@ -53,20 +52,24 @@ sub highlight ($$) {
     };
     return $string unless $can_highlight;
 
-    my $highlighted;
-    local $SIG{__WARN__} = \&warn_without_line;
-    eval {
-        local (*IN, *OUT);
-        local $/;
-        my $pid = IPC::Open2::open2(\*OUT, \*IN, 'highlight', '-O', 'ansi', '-S', $lang);
-        print IN $string;
-        close IN;
-        $highlighted = <OUT>;
-        close OUT;
-        waitpid $pid, 0;
-        $highlighted = undef unless $? == 0;
-    };
-    warn $@ if $@;
+    my $pid = open(my $hl_out, '-|');
+    if (not defined $pid) {
+        warn "highlight failed: $!\n";
+        return $string;
+    }
+
+    unless ($pid) {
+        open(my $hl_in, '|-', 'highlight', '-O', 'ansi', '-S', $lang)
+          or die "$!\n";
+        print $hl_in $string;
+        close $hl_in;
+        exit 0;
+    }
+
+    local $/;
+    my $highlighted = <$hl_out>;
+    close $hl_out;    # may be waitpid($pid, 0); ??
+    return $string unless $? == 0;
 
     return $highlighted || $string;
 }
