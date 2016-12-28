@@ -9,6 +9,14 @@ use Getopt::Long qw(:config no_ignore_case bundling no_auto_abbrev);
 use Pod::Usage qw();
 use JSON::XS qw();
 use Data::Dumper;
+use IPC::Open2 qw();
+
+my $CAN_DDP;
+my $DDP_ERR;
+BEGIN {
+    $CAN_DDP = eval { require Data::Printer };
+    $DDP_ERR = $@;
+}
 
 sub usage ($;$) {
     my ($exitval, $full) = @_;
@@ -39,16 +47,33 @@ sub read_file () {
 
 sub highlight ($$) {
     my ($string, $lang) = @_;
-    open (my $highlight, '|-', 'highlight', '-O', 'ansi', '-S', $lang)
-        or die $!;
-    print $highlight $string;
-    close $highlight;
+
+    state $can_highlight = eval {
+        qx(which highlight 2>/dev/null) and $? == 0
+    };
+    return $string unless $can_highlight;
+
+    my $highlighted;
+    local $SIG{__WARN__} = \&warn_without_line;
+    eval {
+        local (*IN, *OUT);
+        local $/;
+        my $pid = IPC::Open2::open2(\*OUT, \*IN, 'highlight', '-O', 'ansi', '-S', $lang);
+        print IN $string;
+        close IN;
+        $highlighted = <OUT>;
+        close OUT;
+        waitpid $pid, 0;
+        $highlighted = undef unless $? == 0;
+    };
+    warn $@ if $@;
+
+    return $highlighted || $string;
 }
 
 my %OUT = (
     'ddp' => sub {
         my ($data, $args) = @_;
-        eval { require Data::Printer } or die "Can't use ddp: $@\n";
         my $ddp = Data::Printer::np($data, colored => $args->{'color'});
         say $ddp;
     },
@@ -64,12 +89,8 @@ my %OUT = (
               ->encode($data)
         };
         warn("$@\n"), return if $@;
-        if ($args->{'color'}) {
-            highlight($json, 'js');
-        }
-        else {
-            print $json;
-        }
+        $json = highlight($json, 'js') if $args->{'color'};
+        print $json;
     },
     'perl' => sub {
         my ($data, $args) = @_;
@@ -85,12 +106,8 @@ my %OUT = (
               ->Dump()
         };
         warn("$@\n"), return if $@;
-        if ($args->{'color'}) {
-            highlight($perl, 'perl');
-        }
-        else {
-            print $perl;
-        }
+        $perl = highlight($perl, 'perl') if $args->{'color'};
+        print $perl;
     },
 );
 
@@ -103,7 +120,7 @@ my @options = qw(
 
 my $options = {
     color    => -t STDOUT,
-    output   => 'json',
+    output   => $CAN_DDP ? 'ddp' : 'json',
     filename => 0,
 };
 
@@ -112,13 +129,16 @@ GetOptions($options, @options) or usage(1);
 die 'output must be one of ' . join(' ' => map {"'$_'"} sort keys %OUT) . "\n"
   unless $OUT{ $options->{'output'} };
 
+die "can't require Data::Printer : $DDP_ERR\n"
+  if not $CAN_DDP and $options->{'output'} eq 'ddp';
+
 usage(0, 'full') if $options->{'help'};
 usage(1, 'full') if -t STDIN and not @ARGV;
 
 $options->{'filename'} = 1 if @ARGV > 1;
 
 while (read_file) {
-    say $ARGV if $options->{'filename'};
+    say $ARGV . ':' if $options->{'filename'};
     $OUT{ $options->{'output'} }->($_, {
             color => $options->{'color'},
     });
