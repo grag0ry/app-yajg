@@ -77,12 +77,27 @@ sub highlight ($$) {
 my %OUT = (
     'ddp' => sub {
         my ($data, $args) = @_;
-        my $ddp = Data::Printer::np($data, colored => $args->{'color'});
+        my $ddp = Data::Printer::np($data,
+            colored   => $args->{'color'},
+            max_depth => $args->{'max_depth'},
+        );
         say $ddp;
     },
     'json' => sub {
         my ($data, $args) = @_;
         local $SIG{__WARN__} = \&warn_without_line;
+
+        if ($args->{'max_depth'}) {
+            my $VAR1;
+            eval Data::Dumper->new([$data])->Maxdepth($args->{'max_depth'})->Dump();
+            if ($@ or not defined $VAR1) {
+                warn "max_depth failed: $@\n";
+            }
+            else {
+                $data = $VAR1;
+            }
+        }
+
         my $json = eval {
             JSON::XS
               ->new
@@ -106,6 +121,7 @@ my %OUT = (
               ->Terse(1)
               ->Sortkeys(1)
               ->Useqq(0)
+              ->Maxdepth($args->{'max_depth'})
               ->Dump()
         };
         warn("$@\n"), return if $@;
@@ -119,12 +135,14 @@ my @options = qw(
   color|c!
   output|o:s
   filename!
+  max-depth|d:i
 );
 
 my $options = {
-    color    => -t STDOUT,
-    output   => $CAN_DDP ? 'ddp' : 'json',
-    filename => 0,
+    color       => -t STDOUT,
+    output      => $CAN_DDP ? 'ddp' : 'json',
+    filename    => 0,
+    'max-depth' => 0,
 };
 
 GetOptions($options, @options) or usage(1);
@@ -143,7 +161,8 @@ $options->{'filename'} = 1 if @ARGV > 1;
 while (read_file) {
     say $ARGV . ':' if $options->{'filename'};
     $OUT{ $options->{'output'} }->($_, {
-            color => $options->{'color'},
+            color     => $options->{'color'},
+            max_depth => $options->{'max-depth'},
     });
 }
 
@@ -179,13 +198,17 @@ sample [OPTIONS]... [FILE]...
 
 =item S<    >B<--filename>S<     >print file names
 
-=item S<    >B<--no-filenameS<  >hide file namse
+=item S<    >B<--no-filenameS<  >hide file names
 
 =item
 
 =item B<-o, --output>S<       >specify output format:
 
 =item S<                   >json perl or ddp (via Data::Printer)
+
+=item
+
+=item B<-d, --max_depth>S<    >how deep to traverse the data (0 for all)
 
 =back
 
