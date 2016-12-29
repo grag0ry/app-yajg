@@ -30,11 +30,13 @@ sub usage ($;$) {
 }
 
 sub warn_without_line {
-    warn shift =~ s/at \Q$0\E line [0-9]++(?:\.|, <> (?:chunk|line) [0-9]++\.)//r
+    warn
+        shift =~ s/at (?:\Q$0\E|\(eval [0-9]++\)) line [0-9]++(?:\.|, <> (?:chunk|line) [0-9]++\.)//r
 }
 
 sub die_without_line {
-    die shift =~ s/at \Q$0\E line [0-9]++(?:\.|, <> (?:chunk|line) [0-9]++\.)//r
+    die
+        shift =~ s/at (?:\Q$0\E|\(eval [0-9]++\)) line [0-9]++(?:\.|, <> (?:chunk|line) [0-9]++\.)//r
 }
 
 sub size ($) {
@@ -47,7 +49,7 @@ sub read_file () {
     while (<>) {
         utf8::encode($_);
         $_ = eval { JSON::XS::decode_json($_) };
-        warn "Failed to parse $ARGV: $@\n" if $@;
+        warn "Failed to parse $ARGV: $@" if $@;
         next unless ref $_;
         return 1;
     }
@@ -133,7 +135,7 @@ my %OUT = (
             my $VAR1;
             eval Data::Dumper->new([$data])->Maxdepth($args->{'max_depth'})->Dump();
             if ($@ or not defined $VAR1) {
-                warn "max_depth failed: $@\n";
+                warn "max_depth failed: $@";
             }
             else {
                 $data = $VAR1;
