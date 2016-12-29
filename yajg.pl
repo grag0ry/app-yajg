@@ -3,7 +3,7 @@
 use 5.014000;
 use strict;
 use warnings;
-no warnings 'experimental::smartmatch';
+no if $] >= 5.017011, warnings => 'experimental::smartmatch';
 use utf8;
 
 use Getopt::Long qw(:config no_ignore_case bundling no_auto_abbrev);
@@ -196,7 +196,7 @@ die "can't require Data::Printer : $DDP_ERR\n"
 
 my %patterns;
 
-for (qw/key_pattern/) {
+for (grep { $options->{$_} } qw/key_pattern/) {
     local $SIG{__DIE__} = \&die_without_line;
     $patterns{$_} = eval { qr/$options->{$_}/ };
     die "Bad option $_: $@" if $@;
