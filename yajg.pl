@@ -3,6 +3,7 @@
 use 5.014000;
 use strict;
 use warnings;
+no warnings 'experimental::smartmatch';
 use utf8;
 
 use Getopt::Long qw(:config no_ignore_case bundling no_auto_abbrev);
@@ -29,6 +30,13 @@ sub usage ($;$) {
 
 sub warn_without_line {
     warn shift =~ s/at \Q$0\E line [0-9]++(?:\.|, <> (?:chunk|line) [0-9]++\.)//r
+}
+sub die_without_line {
+    die shift =~ s/at \Q$0\E line [0-9]++(?:\.|, <> (?:chunk|line) [0-9]++\.)//r
+}
+
+sub size ($) {
+    ref $_[0] eq 'ARRAY' and @{$_[0]} or ref $_[0] eq 'HASH' and %{$_[0]}
 }
 
 sub read_file () {
@@ -72,6 +80,38 @@ sub highlight ($$) {
     return $string unless $? == 0;
 
     return $highlighted || $string;
+}
+
+sub filter_keys {
+    my ($d, $p) = @_;
+    if (ref $d eq 'HASH') {
+        my $r = {};
+        for (keys %$d) {
+            if (m/$p/) {
+                $r->{$_} = $d->{$_};
+            }
+            elsif (ref $d->{$_} ~~ [qw/ARRAY HASH/]) {
+                my $f = filter_keys($d->{$_}, $p);
+                $r->{$_} = $f if size($f);
+            }
+            else {
+                next;
+            }
+        }
+        return $r;
+    }
+    elsif (ref $d eq 'ARRAY') {
+        my $r = [];
+        for (@$d) {
+            next unless ref $_ ~~ [qw/HASH ARRAY/];
+            my $f = filter_keys($_, $p);
+            push @$r, $f if size($f);
+        }
+        return $r;
+    }
+    else {
+        return $d;
+    }
 }
 
 my %OUT = (
@@ -136,6 +176,7 @@ my @options = qw(
   output|o:s
   filename!
   max-depth|d:i
+  key_pattern|p:s
 );
 
 my $options = {
@@ -153,12 +194,21 @@ die 'output must be one of ' . join(' ' => map {"'$_'"} sort keys %OUT) . "\n"
 die "can't require Data::Printer : $DDP_ERR\n"
   if not $CAN_DDP and $options->{'output'} eq 'ddp';
 
+my %patterns;
+
+for (qw/key_pattern/) {
+    local $SIG{__DIE__} = \&die_without_line;
+    $patterns{$_} = eval { qr/$options->{$_}/ };
+    die "Bad option $_: $@" if $@;
+}
+
 usage(0, 'full') if $options->{'help'};
 usage(1, 'full') if -t STDIN and not @ARGV;
 
 $options->{'filename'} = 1 if @ARGV > 1;
 
 while (read_file) {
+    $_ = filter_keys($_, $patterns{'key_pattern'}) if $patterns{'key_pattern'};
     say $ARGV . ':' if $options->{'filename'};
     $OUT{ $options->{'output'} }->($_, {
             color     => $options->{'color'},
@@ -209,6 +259,8 @@ sample [OPTIONS]... [FILE]...
 =item
 
 =item B<-d, --max_depth>S<    >how deep to traverse the data (0 for all)
+
+=item B<-p, --key_pattern>S<  >regexp pattern for keys
 
 =back
 
