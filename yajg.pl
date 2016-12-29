@@ -13,6 +13,7 @@ use Data::Dumper;
 
 my $CAN_DDP;
 my $DDP_ERR;
+
 BEGIN {
     $CAN_DDP = eval { require Data::Printer };
     $DDP_ERR = $@;
@@ -31,12 +32,13 @@ sub usage ($;$) {
 sub warn_without_line {
     warn shift =~ s/at \Q$0\E line [0-9]++(?:\.|, <> (?:chunk|line) [0-9]++\.)//r
 }
+
 sub die_without_line {
     die shift =~ s/at \Q$0\E line [0-9]++(?:\.|, <> (?:chunk|line) [0-9]++\.)//r
 }
 
 sub size ($) {
-    ref $_[0] eq 'ARRAY' and @{$_[0]} or ref $_[0] eq 'HASH' and %{$_[0]}
+    ref $_[0] eq 'ARRAY' and @{ $_[0] } or ref $_[0] eq 'HASH' and %{ $_[0] }
 }
 
 sub read_file () {
@@ -146,7 +148,7 @@ my %OUT = (
               ->canonical
               ->encode($data)
         };
-        warn("$@\n"), return if $@;
+        warn($@), return if $@;
         $json = highlight($json, 'js') if $args->{'color'};
         print $json;
     },
@@ -164,7 +166,7 @@ my %OUT = (
               ->Maxdepth($args->{'max_depth'})
               ->Dump()
         };
-        warn("$@\n"), return if $@;
+        warn($@), return if $@;
         $perl = highlight($perl, 'perl') if $args->{'color'};
         print $perl;
     },
@@ -198,7 +200,7 @@ my %patterns;
 
 for (grep { $options->{$_} } qw/key_pattern/) {
     local $SIG{__DIE__} = \&die_without_line;
-    $patterns{$_} = eval { qr/$options->{$_}/ };
+    $patterns{$_} = eval {qr/$options->{$_}/};
     die "Bad option $_: $@" if $@;
 }
 
