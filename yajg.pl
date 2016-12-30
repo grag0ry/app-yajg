@@ -86,6 +86,68 @@ sub highlight ($$) {
     return $highlighted || $string;
 }
 
+sub select_by_path {
+    my ($data, @path) = @_;
+    return $data unless @path;
+    return undef unless ref $data ~~ [qw/HASH ARRAY/];
+
+    my $current = shift @path;
+    if ($current->{'type'} eq 'HASH') {
+        return undef unless ref $data eq 'HASH';
+        return undef unless exists $data->{$current->{'val'}};
+        my $selected = select_by_path($data->{$current->{'val'}}, @path);
+        return undef unless defined $selected;
+        return { $current->{'val'} => $selected };
+    }
+    elsif ($current->{'type'} eq 'ARRAY') {
+        return undef unless ref $data eq 'ARRAY';
+        my @selected;
+        for (@$data[ @{$current->{'val'}} ]) {
+            my $selected = select_by_path($_, @path);
+            push @selected, $selected if defined $selected;
+        }
+        return @selected ? \@selected : undef;
+    }
+    elsif ($current->{'type'} eq 'REGEXP') {
+        if (ref $data eq 'ARRAY') {
+            my @selected;
+            for (grep {m/$current->{'val'}/} keys @$data) {
+                my $selected = select_by_path($data->[$_], @path);
+                push @selected, $selected if defined $selected;
+            }
+            return @selected ? \@selected : undef;
+        }
+        elsif (ref $data eq 'HASH') {
+            my %selected = ();
+            for (grep {m/$current->{'val'}/} keys %$data) {
+                my $selected = select_by_path($data->{$_}, @path);
+                $selected{$_} = $selected if defined $selected;
+            }
+            return %selected ? \%selected : undef;
+        }
+    }
+    else {
+        if (ref $data eq 'ARRAY') {
+            my @selected;
+            for (grep {$_ eq $current->{'val'}} keys @$data) {
+                my $selected = select_by_path($data->[$_], @path);
+                push @selected, $selected if defined $selected;
+            }
+            return @selected ? \@selected : undef;
+        }
+        elsif (ref $data eq 'HASH') {
+            my %selected = ();
+            for (grep {$_ eq $current->{'val'}} keys %$data) {
+                my $selected = select_by_path($data->{$_}, @path);
+                $selected{$_} = $selected if defined $selected;
+            }
+            return %selected ? \%selected : undef;
+        }
+    }
+
+    return $data;
+}
+
 sub filter {
     my ($data, $key_pat, $val_pat, $visited, $r) = @_;
 
@@ -210,6 +272,7 @@ my @options = qw(
   max-depth|d:i
   key_pattern|p:s
   value_pattern|P:s
+  select|s:s
 );
 
 my $options = {
@@ -227,6 +290,41 @@ die 'output must be one of ' . join(' ' => map {"'$_'"} sort keys %OUT) . "\n"
 die "can't require Data::Printer : $DDP_ERR\n"
   if not $CAN_DDP and $options->{'output'} eq 'ddp';
 
+my @select_path;
+if ($options->{'select'}) {
+    for (split /(?<!\\)\.+/ => $options->{'select'}) {
+        s/\\\././g;
+        my $type = '';
+        if (s/^\{(.*)\}$/$1/) {
+            $type = 'HASH';
+        }
+        elsif (s/^\[(.*)\]$/$1/) {
+            $type = 'ARRAY';
+            s/^\s*|\s*$//g;
+            my $list = [ /([+-]?[0-9]++)\s*(?:,|$)/g ];
+            die "Failed to parse select: '$_' not a number or list of numbers\n"
+                unless @$list;
+            $_ = $list;
+        }
+        elsif (s/^\/(.*)\/$/$1/) {
+            $type = 'REGEXP';
+            local $SIG{__DIE__} = \&die_without_line;
+            eval { $_ = qr/$_/ } or die "Failed to parse select: $@";
+        }
+        else {
+            $type = 'UNKNOWN';
+            no warnings 'uninitialized';
+            s/^\\(\/)|\\(\/)$/$1$2/g;
+            s/^\\(\{)|\\(\})$/$1$2/g;
+            s/^\\(\[)|\\(\])$/$1$2/g;
+        }
+        push @select_path, {
+            type => $type,
+            val  => $_,
+        };
+    }
+}
+
 my %patterns;
 
 for (grep { $options->{$_} } qw/key_pattern value_pattern/) {
@@ -241,7 +339,14 @@ usage(1, 'full') if -t STDIN and not @ARGV;
 $options->{'filename'} = 1 if @ARGV > 1;
 
 while (defined(my $data = read_file)) {
-    $data = filter($data, $patterns{'key_pattern'}, $patterns{'value_pattern'});
+    my $ref = ref $data;
+    $data = select_by_path($data, @select_path);
+    if ($data) {
+        $data = filter($data, $patterns{'key_pattern'}, $patterns{'value_pattern'});
+    }
+    else {
+        $data = $ref eq 'HASH' ? {} : [];
+    }
     say $ARGV . ':' if $options->{'filename'};
     $OUT{ $options->{'output'} }->($data, {
             color     => $options->{'color'},
