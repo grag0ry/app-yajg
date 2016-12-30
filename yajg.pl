@@ -89,6 +89,8 @@ sub highlight ($$) {
 sub filter {
     my ($data, $key_pat, $val_pat, $visited, $r) = @_;
 
+    return $data unless defined $key_pat or defined $val_pat;
+
     $r //= 0;
     if (++$r > 300) {
         warn "Too deep filtering\n";
@@ -105,8 +107,19 @@ sub filter {
     if (ref $data eq 'HASH') {
         $ret = {};
         for (keys %$data) {
-            if (m/$key_pat/) {
-                $ret->{$_} = $data->{$_};
+            if (not ref $data->{$_} and defined $data->{$_}) {
+                # key and value grep
+                if (defined $key_pat and defined $val_pat) {
+                    $ret->{$_} = $data->{$_} if m/$key_pat/ and $data->{$_} =~ m/$val_pat/;
+                }
+                # key only
+                elsif (defined $key_pat) {
+                    $ret->{$_} = $data->{$_} if m/$key_pat/;
+                }
+                # value only
+                elsif (defined $val_pat) {
+                    $ret->{$_} = $data->{$_} if $data->{$_} =~ m/$val_pat/;
+                }
             }
             elsif (ref $data->{$_} ~~ [qw/ARRAY HASH/]) {
                 my $filtered = filter($data->{$_}, $key_pat, $val_pat, $visited, $r);
@@ -120,9 +133,13 @@ sub filter {
     elsif (ref $data eq 'ARRAY') {
         $ret = [];
         for (@$data) {
-            next unless ref $_ ~~ [qw/HASH ARRAY/];
-            my $filtered = filter($_, $key_pat, $val_pat, $visited, $r);
-            push @$ret, $filtered if size($filtered);
+            if (ref $_ ~~ [qw/HASH ARRAY/]) {
+                my $filtered = filter($_, $key_pat, $val_pat, $visited, $r);
+                push @$ret, $filtered if size($filtered);
+            }
+            elsif (defined $val_pat and defined $_ and not ref $_ and m/$val_pat/) {
+                push @$ret, $_;
+            }
         }
     }
 
@@ -192,6 +209,7 @@ my @options = qw(
   filename!
   max-depth|d:i
   key_pattern|p:s
+  value_pattern|P:s
 );
 
 my $options = {
@@ -211,7 +229,7 @@ die "can't require Data::Printer : $DDP_ERR\n"
 
 my %patterns;
 
-for (grep { $options->{$_} } qw/key_pattern/) {
+for (grep { $options->{$_} } qw/key_pattern value_pattern/) {
     local $SIG{__DIE__} = \&die_without_line;
     $patterns{$_} = eval {qr/$options->{$_}/};
     die "Bad option $_: $@" if $@;
@@ -223,7 +241,7 @@ usage(1, 'full') if -t STDIN and not @ARGV;
 $options->{'filename'} = 1 if @ARGV > 1;
 
 while (defined(my $data = read_file)) {
-    $data = filter($data, $patterns{'key_pattern'}) if $patterns{'key_pattern'};
+    $data = filter($data, $patterns{'key_pattern'}, $patterns{'value_pattern'});
     say $ARGV . ':' if $options->{'filename'};
     $OUT{ $options->{'output'} }->($data, {
             color     => $options->{'color'},
@@ -251,31 +269,33 @@ sample [OPTIONS]... [FILE]...
 
 =over 8
 
-=item B<-h, --help>S<         >display this help message
+=item B<-h, --help>S<          >display this help message
 
 =item
 
-=item B<-c, --color>S<        >force enable color
+=item B<-c, --color>S<         >force enable color
 
-=item S<    >B<--no-color>S<     >force disable color
-
-=item
-
-=item S<    >B<--filename>S<     >print file names
-
-=item S<    >B<--no-filenameS<  >hide file names
+=item S<    >B<--no-color>S<      >force disable color
 
 =item
 
-=item B<-o, --output>S<       >specify output format:
+=item S<    >B<--filename>S<      >print file names
 
-=item S<                   >json perl or ddp (via Data::Printer)
+=item S<    >B<--no-filenameS<   >hide file names
 
 =item
 
-=item B<-d, --max_depth>S<    >how deep to traverse the data (0 for all)
+=item B<-o, --output>S<        >specify output format:
 
-=item B<-p, --key_pattern>S<  >regexp pattern for keys
+=item S<                    >json perl or ddp (via Data::Printer)
+
+=item
+
+=item B<-d, --max_depth>S<     >how deep to traverse the data (0 for all)
+
+=item B<-p, --key_pattern>S<   >regexp pattern for keys
+
+=item B<-P, --value_pattern>S< >regexp pattern for values
 
 =back
 
