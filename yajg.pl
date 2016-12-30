@@ -217,7 +217,7 @@ my %OUT = (
         my $json = eval {
             JSON::XS
               ->new
-              ->pretty
+              ->pretty(int not $args->{'minimal'})
               ->allow_nonref
               ->canonical
               ->encode($data)
@@ -232,10 +232,10 @@ my %OUT = (
         local $Data::Dumper::Useperl = 1;
         my $perl = eval {
             Data::Dumper->new([$data])
-              ->Indent(1)
-              ->Pair(' => ')
+              ->Indent(int not $args->{'minimal'})
+              ->Pair($args->{'minimal'} ? '=>' : ' => ')
               ->Terse(1)
-              ->Sortkeys(1)
+              ->Sortkeys(int not $args->{'minimal'})
               ->Useqq(0)
               ->Maxdepth($args->{'max_depth'})
               ->Dump()
@@ -255,6 +255,7 @@ my @options = qw(
   key_pattern|p:s
   value_pattern|P:s
   select|s:s
+  minimal|m!
 );
 
 my $options = {
@@ -262,6 +263,7 @@ my $options = {
     output      => $CAN_DDP ? 'ddp' : 'json',
     filename    => 0,
     'max-depth' => 0,
+    minimal     => 0,
 };
 
 GetOptions($options, @options) or usage(1);
@@ -333,6 +335,7 @@ while (defined(my $data = read_file)) {
     $OUT{ $options->{'output'} }->($data, {
             color     => $options->{'color'},
             max_depth => $options->{'max-depth'},
+            minimal   => $options->{'minimal'},
     });
 }
 
@@ -375,6 +378,10 @@ sample [OPTIONS]... [FILE]...
 =item B<-o, --output>S<        >specify output format:
 
 =item S<                    >json perl or ddp (via Data::Printer)
+
+=item
+
+=item B<-m, --minimal>S<       >minimize output
 
 =item
 
