@@ -60,10 +60,12 @@ sub highlight ($$) {
     my ($string, $lang) = @_;
 
     state $can_highlight = eval {
+        # FIXME: probably will not work if not unix os
         qx(which highlight 2>/dev/null) and $? == 0
     };
     return $string unless $can_highlight;
 
+    # IPC::Open2 hangs on big data so we will do like this
     my $pid = open(my $hl_out, '-|');
     if (not defined $pid) {
         warn "highlight failed: $!\n";
@@ -87,80 +89,60 @@ sub highlight ($$) {
 }
 
 sub select_by_path {
-    my ($data, @path) = @_;
-    return $data unless @path;
+    my $data = shift;
+
+    # no path
+    return $data unless @_;
+    # we can select only at ARRAY or HASH
     return undef unless ref $data ~~ [qw/HASH ARRAY/];
 
-    my $current = shift @path;
-    if ($current->{'type'} eq 'HASH') {
-        return undef unless ref $data eq 'HASH';
-        return undef unless exists $data->{$current->{'val'}};
-        my $selected = select_by_path($data->{$current->{'val'}}, @path);
-        return undef unless defined $selected;
-        return { $current->{'val'} => $selected };
+    my $current = shift;
+    # grep lambda for keys
+    my $grep    = $current->{'type'} eq 'REGEXP'
+      ? sub { shift =~ m/$current->{'val'}/ }
+      : sub { shift eq $current->{'val'} };
+    if (ref $data eq 'HASH') {
+        return if $current->{'type'} eq 'SLICE';
+        my %selected = ();
+        for (grep { $grep->($_) } keys %$data) {
+            my $selected = select_by_path($data->{$_}, @_);
+            $selected{$_} = $selected if defined $selected;
+        }
+        return %selected ? \%selected : undef;
     }
-    elsif ($current->{'type'} eq 'ARRAY') {
-        return undef unless ref $data eq 'ARRAY';
+    elsif (ref $data eq 'ARRAY') {
+        return if $current->{'type'} eq 'HASH';
         my @selected;
-        for (@$data[ @{$current->{'val'}} ]) {
-            my $selected = select_by_path($_, @path);
+        for (
+            $current->{'type'} eq 'SLICE'
+            ? (@$data[@{ $current->{'val'} }])
+            : (map { $data->[$_] } grep { $grep->($_) } keys @$data)
+          ) {
+            my $selected = select_by_path($_, @_);
             push @selected, $selected if defined $selected;
         }
         return @selected ? \@selected : undef;
     }
-    elsif ($current->{'type'} eq 'REGEXP') {
-        if (ref $data eq 'ARRAY') {
-            my @selected;
-            for (grep {m/$current->{'val'}/} keys @$data) {
-                my $selected = select_by_path($data->[$_], @path);
-                push @selected, $selected if defined $selected;
-            }
-            return @selected ? \@selected : undef;
-        }
-        elsif (ref $data eq 'HASH') {
-            my %selected = ();
-            for (grep {m/$current->{'val'}/} keys %$data) {
-                my $selected = select_by_path($data->{$_}, @path);
-                $selected{$_} = $selected if defined $selected;
-            }
-            return %selected ? \%selected : undef;
-        }
-    }
-    else {
-        if (ref $data eq 'ARRAY') {
-            my @selected;
-            for (grep {$_ eq $current->{'val'}} keys @$data) {
-                my $selected = select_by_path($data->[$_], @path);
-                push @selected, $selected if defined $selected;
-            }
-            return @selected ? \@selected : undef;
-        }
-        elsif (ref $data eq 'HASH') {
-            my %selected = ();
-            for (grep {$_ eq $current->{'val'}} keys %$data) {
-                my $selected = select_by_path($data->{$_}, @path);
-                $selected{$_} = $selected if defined $selected;
-            }
-            return %selected ? \%selected : undef;
-        }
-    }
-
-    return $data;
+    return;
 }
 
 sub filter {
     my ($data, $key_pat, $val_pat, $visited, $r) = @_;
 
+    # Nothing to filter if we have no filter patterns
     return $data unless defined $key_pat or defined $val_pat;
 
+    # Deep recursion protection
     $r //= 0;
     if (++$r > 300) {
         warn "Too deep filtering\n";
         return $data;
     }
 
+    # for $val_pat we do grep at array or hash loops
     return $data unless ref $data ~~ [qw/ARRAY HASH/];
 
+    # If we have been already visited this ref
     $visited //= {};
     return $visited->{$data} if $visited->{$data};
 
@@ -292,20 +274,25 @@ die "can't require Data::Printer : $DDP_ERR\n"
 
 my @select_path;
 if ($options->{'select'}) {
+    # split by '.' exept '\.'
     for (split /(?<!\\)\.+/ => $options->{'select'}) {
+        # now we can do unescape '\.'
         s/\\\././g;
         my $type = '';
+        # {....}
         if (s/^\{(.*)\}$/$1/) {
             $type = 'HASH';
         }
+        # [....]
         elsif (s/^\[(.*)\]$/$1/) {
-            $type = 'ARRAY';
-            s/^\s*|\s*$//g;
-            my $list = [ /([+-]?[0-9]++)\s*(?:,|$)/g ];
+            $type = 'SLICE';
+            s/^\s*|\s*$//g;    # trim
+            my $list = [/([+-]?[0-9]++)\s*(?:,|$)/g];    # '2, 3, -2' -> [2, 3, 4]
             die "Failed to parse select: '$_' not a number or list of numbers\n"
-                unless @$list;
+              unless @$list;
             $_ = $list;
         }
+        # /..../
         elsif (s/^\/(.*)\/$/$1/) {
             $type = 'REGEXP';
             local $SIG{__DIE__} = \&die_without_line;
@@ -314,9 +301,9 @@ if ($options->{'select'}) {
         else {
             $type = 'UNKNOWN';
             no warnings 'uninitialized';
-            s/^\\(\/)|\\(\/)$/$1$2/g;
-            s/^\\(\{)|\\(\})$/$1$2/g;
-            s/^\\(\[)|\\(\])$/$1$2/g;
+            s/^\\(\/)|\\(\/)$/$1$2/g;    # \/...\/ -> /.../
+            s/^\\(\{)|\\(\})$/$1$2/g;    # \{...\} -> {...}
+            s/^\\(\[)|\\(\])$/$1$2/g;    # \[...\] -> [...]
         }
         push @select_path, {
             type => $type,
@@ -340,13 +327,8 @@ $options->{'filename'} = 1 if @ARGV > 1;
 
 while (defined(my $data = read_file)) {
     my $ref = ref $data;
-    $data = select_by_path($data, @select_path);
-    if ($data) {
-        $data = filter($data, $patterns{'key_pattern'}, $patterns{'value_pattern'});
-    }
-    else {
-        $data = $ref eq 'HASH' ? {} : [];
-    }
+    $data = select_by_path($data, @select_path) || ($ref eq 'HASH' ? {} : []);
+    $data = filter($data, $patterns{'key_pattern'}, $patterns{'value_pattern'});
     say $ARGV . ':' if $options->{'filename'};
     $OUT{ $options->{'output'} }->($data, {
             color     => $options->{'color'},
@@ -401,6 +383,19 @@ sample [OPTIONS]... [FILE]...
 =item B<-p, --key_pattern>S<   >regexp pattern for keys
 
 =item B<-P, --value_pattern>S< >regexp pattern for values
+
+=item S<                    >WARN: can change number to string
+
+=item
+
+=item B<-s, --select>S<        >select element for grep
+
+=item S<                    >{hashkey}.[slice]./re/.key.index
+
+=item S<                    >('.' must be escaped as '\.')
+
+
+=item
 
 =back
 
