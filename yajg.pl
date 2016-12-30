@@ -51,7 +51,7 @@ sub read_file () {
         $_ = eval { JSON::XS::decode_json($_) };
         warn "Failed to parse $ARGV: $@" if $@;
         next unless ref $_;
-        return 1;
+        return $_;
     }
     return;
 }
@@ -211,10 +211,10 @@ usage(1, 'full') if -t STDIN and not @ARGV;
 
 $options->{'filename'} = 1 if @ARGV > 1;
 
-while (read_file) {
-    $_ = filter_keys($_, $patterns{'key_pattern'}) if $patterns{'key_pattern'};
+while (defined(my $data = read_file)) {
+    $data = filter_keys($data, $patterns{'key_pattern'}) if $patterns{'key_pattern'};
     say $ARGV . ':' if $options->{'filename'};
-    $OUT{ $options->{'output'} }->($_, {
+    $OUT{ $options->{'output'} }->($data, {
             color     => $options->{'color'},
             max_depth => $options->{'max-depth'},
     });
