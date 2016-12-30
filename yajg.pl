@@ -86,36 +86,47 @@ sub highlight ($$) {
     return $highlighted || $string;
 }
 
-sub filter_keys {
-    my ($d, $p) = @_;
-    if (ref $d eq 'HASH') {
-        my $r = {};
-        for (keys %$d) {
-            if (m/$p/) {
-                $r->{$_} = $d->{$_};
+sub filter {
+    my ($data, $key_pat, $val_pat, $visited, $r) = @_;
+
+    $r //= 0;
+    if (++$r > 300) {
+        warn "Too deep filtering\n";
+        return $data;
+    }
+
+    return $data unless ref $data ~~ [qw/ARRAY HASH/];
+
+    $visited //= {};
+    return $visited->{$data} if $visited->{$data};
+
+    my $ret;
+
+    if (ref $data eq 'HASH') {
+        $ret = {};
+        for (keys %$data) {
+            if (m/$key_pat/) {
+                $ret->{$_} = $data->{$_};
             }
-            elsif (ref $d->{$_} ~~ [qw/ARRAY HASH/]) {
-                my $f = filter_keys($d->{$_}, $p);
-                $r->{$_} = $f if size($f);
+            elsif (ref $data->{$_} ~~ [qw/ARRAY HASH/]) {
+                my $filtered = filter($data->{$_}, $key_pat, $val_pat, $visited, $r);
+                $ret->{$_} = $filtered if size($filtered);
             }
             else {
                 next;
             }
         }
-        return $r;
     }
-    elsif (ref $d eq 'ARRAY') {
-        my $r = [];
-        for (@$d) {
+    elsif (ref $data eq 'ARRAY') {
+        $ret = [];
+        for (@$data) {
             next unless ref $_ ~~ [qw/HASH ARRAY/];
-            my $f = filter_keys($_, $p);
-            push @$r, $f if size($f);
+            my $filtered = filter($_, $key_pat, $val_pat, $visited, $r);
+            push @$ret, $filtered if size($filtered);
         }
-        return $r;
     }
-    else {
-        return $d;
-    }
+
+    return $visited->{$data} = $ret;
 }
 
 my %OUT = (
@@ -212,7 +223,7 @@ usage(1, 'full') if -t STDIN and not @ARGV;
 $options->{'filename'} = 1 if @ARGV > 1;
 
 while (defined(my $data = read_file)) {
-    $data = filter_keys($data, $patterns{'key_pattern'}) if $patterns{'key_pattern'};
+    $data = filter($data, $patterns{'key_pattern'}) if $patterns{'key_pattern'};
     say $ARGV . ':' if $options->{'filename'};
     $OUT{ $options->{'output'} }->($data, {
             color     => $options->{'color'},
