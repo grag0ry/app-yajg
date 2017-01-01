@@ -356,7 +356,7 @@ B<yajg> [B<-hcm>]
 
 =head1 DESCRIPTION
 
-Simple grep and pretty output for json in each files or starndart input.
+Simple grep and pretty output for json in each files or standard input.
 
 =head1 OPTIONS
 
@@ -380,31 +380,39 @@ Select the element at the structure for grep by the given path. For example:
 
  yajg -s {rows}.[0,1,2]./id|title/
 
-If there are no L<-p|/-p, --key_pattern> or L<-P|/-P, --value_pattern> options provided, the B<yajg> will dump the full structure by the path. The path must be dot-separated (C<.>) string wich can contains the following elements:
+If there are no L<-p|/-p, --key_pattern> or L<-P|/-P, --value_pattern> options
+provided, the B<yajg> will dump the full structure by the path. The path must
+be dot-separated (C<.>) string which can contains the following elements:
 
 =over 4
 
 =item B<{HASH KEY}>
 
-If the element of the path in braces (C<{...}>) will try to select by key. Only supported by hash types.
+If the element of the path in braces (C<{...}>) will try to select by key. Only
+supported by hash types.
 
 =item B<[SLICE]>
 
-If the element of the path in brackets (C<[...]>) will try to select elemnt by array slice (C<@{$data}[ elements ]>). The element must be an integer value or comma-separated list of integer values.
+If the element of the path in brackets (C<[...]>) will try to select the
+element by array slice (C<@{$data}[ elements ]>). The element must be an
+integer value or comma-separated list of integer values.
 
 =item B</REGEXP/>
 
-If the element of the path between C</> (C</.../>) will try to select elements by keys/indexes that matches given regexp. For example C</\d+/> will match the hole array or hash keys that are positive integer numbers.
+If the element of the path between C</> (C</.../>) will try to select elements
+by keys/indexes that matches given regexp. For example C</\d+/> will match the
+hole array or hash keys that are positive integer numbers.
 
 =item B<UNKNOWN>
 
-If the element has no special symbols at rhe begin and end will try to select elements by key or index (depends on data)
+If the element has no special symbols at the begin and end will try to select
+elements by key or index (depends on data)
 
 =back
 
-If you want to path dot as the element symbol - you must escape it with C<\>. For example:
- {data\.s}./^rt\.*/
-means to select element by key C<data.s> and then all elements wich keys mathes regexp C<m/^rt.*/>
+If you want to path dot as the element symbol - you must escape it with C<\>.
+For example: {data\.s}./^rt\.*/ means to select element by key C<data.s> and
+then all elements which keys matches regexp C<m/^rt.*/>
 
 =back
 
@@ -426,15 +434,18 @@ Select the output type. Supported types are:
 
 =back
 
-If the L<Data::Printer> installed than the default value will be ddp otherwise json.
+If the L<Data::Printer> installed than the default value will be ddp otherwise
+json.
 
 =item B<-c, --color, --no-color>
 
-Enable/disable colorized output. For B<json> and B<perl> output types you need to install the L<highlight|http://www.andre-simon.de/> program.
+Enable/disable colorized output. For B<json> and B<perl> output types you need
+to install the L<highlight|http://www.andre-simon.de/> program.
 
 =item B<--filename, --no-filename>
 
-Print or hide filenames. By default print filenames if there are more than one files.
+Print or hide filenames. By default print filenames if there are more than one
+files.
 
 =item B<-d, --max_depth>
 
@@ -458,15 +469,255 @@ Display short help message
 
 =head1 EXAMPLES
 
+F<exaple.json>
+
+ {
+    "array" : [
+       {
+          "data" : {
+             "a" : 1,
+             "b" : 2
+          },
+          "id" : "test"
+       },
+       {
+          "data" : {
+             "a" : 100,
+             "b" : 200
+          },
+          "id" : "test_2"
+       }
+    ],
+    "hash" : {
+       "numbers" : {
+          "one" : 1,
+          "three" : 3
+       },
+       "words" : [
+          "cat",
+          "dog",
+          "bird"
+       ]
+    }
+ }
+
+=head2 Key grep and different output format
+
+ $ yajg -p id exaple.json
+ {
+    "array" : [
+       {
+          "id" : "test"
+       },
+       {
+          "id" : "test_2"
+       }
+    ]
+ }
+
+ $ yajg -p id -o perl exaple.json
+ {
+   'array' => [
+     {
+       'id' => 'test'
+     },
+     {
+       'id' => 'test_2'
+     }
+   ]
+ }
+
+ $ yajg -p id -o ddp exaple.json
+ \ {
+     array   [
+         [0] {
+             id   "test"
+         },
+         [1] {
+             id   "test_2"
+         }
+     ]
+ }
+
+=head2 Value grep
+
+ yajg -P '^1$' exaple.json
+ {
+    "array" : [
+       {
+          "data" : {
+             "a" : "1"
+          }
+       }
+    ],
+    "hash" : {
+       "numbers" : {
+          "one" : "1"
+       }
+    }
+ }
+
+ $ yajg -P 2 -p id exaple.json
+ {
+    "array" : [
+       {
+          "id" : "test_2"
+       }
+    ]
+ }
+
+ $ yajg -P 'cat|dog' exaple.json
+ {
+    "hash" : {
+       "words" : [
+          "cat",
+          "dog"
+       ]
+    }
+ }
+
+=head2 Select option
+
+Simple selection:
+
+ $ yajg -s hash.words.0 exaple.json
+ {
+    "hash" : {
+       "words" : [
+          "cat"
+       ]
+    }
+ }
+
+C<words> not a hash:
+
+ $ yajg -s {hash}.{words}.{0} exaple.json
+ {}
+
+Last element of C<words>:
+
+ $ yajg -s hash.words.[-1] exaple.json
+ {
+    "hash" : {
+       "words" : [
+          "bird"
+       ]
+    }
+ }
+
+First and third element of C<words>:
+
+ $ yajg -s hash.words.[0,2] exaple.json
+ {
+    "hash" : {
+       "words" : [
+          "cat",
+          "bird"
+       ]
+    }
+ }
+
+Slice on hash will be empty:
+
+ $ yajg -s hash.[0] exaple.json
+ {}
+
+Regexp example:
+
+ $ yajg -s 'array./\d+/.id' exaple.json
+ {
+    "array" : [
+       {
+          "id" : "test"
+       },
+       {
+          "id" : "test_2"
+       }
+    ]
+ }
+
+ $ yajg -s '/\.*/.numbers./^o/' exaple.json
+ {
+    "hash" : {
+       "numbers" : {
+          "one" : 1
+       }
+    }
+ }
+
+=head2 Select with grep
+
+ $ yajg -s 'array.0' -P 1 exaple.json
+ {
+    "array" : [
+       {
+          "data" : {
+             "a" : "1"
+          }
+       }
+    ]
+ }
+
+=head2 Max depth
+
+ $ yajg -d 2 -o json exaple.json
+ {
+    "array" : [
+       "HASH(0x1d239b8)",
+       "HASH(0x1ddb958)"
+    ],
+    "hash" : {
+       "numbers" : "HASH(0x1ef51a0)",
+       "words" : "ARRAY(0x1ef5218)"
+    }
+ }
+
+ $ yajg -d 2 -o perl exaple.json
+ {
+   'array' => [
+     'HASH(0xf87dc0)',
+     'HASH(0xf87b38)'
+   ],
+   'hash' => {
+     'numbers' => 'HASH(0xf87d78)',
+     'words' => 'ARRAY(0x7a93d0)'
+   }
+ }
+
+ $ yajg -d 2 -o ddp exaple.json
+ \ {
+     array   [
+         [0] { ... },
+         [1] { ... }
+     ],
+     hash    {
+         numbers   { ... },
+         words     [ ... ]
+     }
+ }
+
 =head1 SEE ALSO
+
+=over 4
+
+=item L<JSON::XS>
+
+=item L<Data::Dumper>
+
+=item L<Data::Printer>
+
+=item L<highlight(1)>
+
+=back
 
 =head1 LICENSE AND COPYRIGHT
 
 Copyright 2017 Grigoriy Koudrenko C<< <gragory.mail@gmail.com> >>.
 
-This module is free software; you can redistribute it and/or modify it
-under the same terms as Perl itself. See L<perlartistic>.
+This module is free software; you can redistribute it and/or modify it under
+the same terms as Perl itself. See L<perlartistic>.
 
-The full text of the license can be found in the LICENSE file included with this module.
+The full text of the license can be found in the LICENSE file included with
+this module.
 
 =cut
