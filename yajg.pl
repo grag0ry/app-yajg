@@ -19,12 +19,12 @@ BEGIN {
     $DDP_ERR = $@;
 }
 
-sub usage ($;$) {
-    my ($exitval, $full) = @_;
+sub usage ($) {
+    my ($exitval) = @_;
     Pod::Usage::pod2usage(
         -exitval  => $exitval,
         -verbose  => 99,
-        -sections => [$full ? qw(NAME DESCRIPTION) : (), qw(USAGE OPTIONS)],
+        -sections => [qw(SYNOPSIS)],
         -output => $exitval ? \*STDERR : \*STDOUT,
     );
 }
@@ -247,23 +247,23 @@ my %OUT = (
 );
 
 my @options = qw(
-  help|h!
   color|c!
-  output|o:s
   filename!
-  max-depth|d:i
+  help|h!
   key_pattern|p:s
-  value_pattern|P:s
-  select|s:s
+  max_depth|d:i
   minimal|m!
+  output|o:s
+  select|s:s
+  value_pattern|P:s
 );
 
 my $options = {
-    color       => -t STDOUT,
-    output      => $CAN_DDP ? 'ddp' : 'json',
-    filename    => 0,
-    'max-depth' => 0,
-    minimal     => 0,
+    color     => -t STDOUT,
+    output    => $CAN_DDP ? 'ddp' : 'json',
+    filename  => 0,
+    max_depth => 0,
+    minimal   => 0,
 };
 
 GetOptions($options, @options) or usage(1);
@@ -322,8 +322,8 @@ for (grep { $options->{$_} } qw/key_pattern value_pattern/) {
     die "Bad option $_: $@" if $@;
 }
 
-usage(0, 'full') if $options->{'help'};
-usage(1, 'full') if -t STDIN and not @ARGV;
+usage(0) if $options->{'help'};
+usage(1) if -t STDIN and not @ARGV;
 
 $options->{'filename'} = 1 if @ARGV > 1;
 
@@ -334,7 +334,7 @@ while (defined(my $data = read_file)) {
     say $ARGV . ':' if $options->{'filename'};
     $OUT{ $options->{'output'} }->($data, {
             color     => $options->{'color'},
-            max_depth => $options->{'max-depth'},
+            max_depth => $options->{'max_depth'},
             minimal   => $options->{'minimal'},
     });
 }
@@ -345,65 +345,128 @@ __END__
 
 =head1 NAME
 
-yajg - yet another json grep.
+B<yajg> - yet another json grep.
+
+=head1 SYNOPSIS
+
+B<yajg> [B<-hcm>]
+[B<-p> F<key_pattern>] [B<-P> F<value_pattern>] [B<-s> F<select_path>]
+[B<-o> F<output_format>] [B<-d> F<depth>]
+[F<files>]
 
 =head1 DESCRIPTION
 
-Simple grep and pretty output for json in each FILE or starndart input.
-
-=head1 USAGE
-
-sample [OPTIONS]... [FILE]...
+Simple grep and pretty output for json in each files or starndart input.
 
 =head1 OPTIONS
 
-=over 8
+=head2 Grep control
 
-=item B<-h, --help>S<          >display this help message
+=over 4
 
-=item
+=item B<-p, --key_pattern>
 
-=item B<-c, --color>S<         >force enable color
+Perl regexp pattern for matching hash keys.
 
-=item S<    >B<--no-color>S<      >force disable color
+=item B<-P, --value_pattern>
 
-=item
+Perl regexp pattern for matching array or hash values.
 
-=item S<    >B<--filename>S<      >print file names
+B<WARNING> can change number type to string.
 
-=item S<    >B<--no-filenameS<   >hide file names
+=item B<-s, --select>
 
-=item
+Select the element at the structure for grep by the given path. For example:
 
-=item B<-o, --output>S<        >specify output format:
+ yajg -s {rows}.[0,1,2]./id|title/
 
-=item S<                    >json perl or ddp (via Data::Printer)
+If there are no L<-p|/-p, --key_pattern> or L<-P|/-P, --value_pattern> options provided, the B<yajg> will dump the full structure by the path. The path must be dot-separated (C<.>) string wich can contains the following elements:
 
-=item
+=over 4
 
-=item B<-m, --minimal>S<       >minimize output
+=item B<{HASH KEY}>
 
-=item
+If the element of the path in braces (C<{...}>) will try to select by key. Only supported by hash types.
 
-=item B<-d, --max_depth>S<     >how deep to traverse the data (0 for all)
+=item B<[SLICE]>
 
-=item B<-p, --key_pattern>S<   >regexp pattern for keys
+If the element of the path in brackets (C<[...]>) will try to select elemnt by array slice (C<@{$data}[ elements ]>). The element must be an integer value or comma-separated list of integer values.
 
-=item B<-P, --value_pattern>S< >regexp pattern for values
+=item B</REGEXP/>
 
-=item S<                    >WARN: can change number to string
+If the element of the path between C</> (C</.../>) will try to select elements by keys/indexes that matches given regexp. For example C</\d+/> will match the hole array or hash keys that are positive integer numbers.
 
-=item
+=item B<UNKNOWN>
 
-=item B<-s, --select>S<        >select element for grep
-
-=item S<                    >{hashkey}.[slice]./re/.key.index
-
-=item S<                    >('.' must be escaped as '\.')
-
-
-=item
+If the element has no special symbols at rhe begin and end will try to select elements by key or index (depends on data)
 
 =back
+
+If you want to path dot as the element symbol - you must escape it with C<\>. For example:
+ {data\.s}./^rt\.*/
+means to select element by key C<data.s> and then all elements wich keys mathes regexp C<m/^rt.*/>
+
+=back
+
+=head2 Output control
+
+=over 4
+
+=item B<-o, --output>
+
+Select the output type. Supported types are:
+
+=over 2
+
+=item * json (via L<JSON::XS>)
+
+=item * perl (via L<Data::Dumper>)
+
+=item * ddp (via L<Data::Printer>)
+
+=back
+
+If the L<Data::Printer> installed than the default value will be ddp otherwise json.
+
+=item B<-c, --color, --no-color>
+
+Enable/disable colorized output. For B<json> and B<perl> output types you need to install the L<highlight|http://www.andre-simon.de/> program.
+
+=item B<--filename, --no-filename>
+
+Print or hide filenames. By default print filenames if there are more than one files.
+
+=item B<-d, --max_depth>
+
+How deep to traverse the data (0 for all)
+
+=item B<-m, --minimal>
+
+Minimize output. Supported only by B<json> and B<perl> output types.
+
+=back
+
+=head2 Miscellaneous
+
+=over 4
+
+=item B<-h, --help>
+
+Display short help message
+
+=back
+
+=head1 EXAMPLES
+
+=head1 SEE ALSO
+
+=head1 LICENSE AND COPYRIGHT
+
+Copyright 2017 Grigoriy Koudrenko C<< <gragory.mail@gmail.com> >>.
+
+This module is free software; you can redistribute it and/or modify it
+under the same terms as Perl itself. See L<perlartistic>.
+
+The full text of the license can be found in the LICENSE file included with this module.
 
 =cut
