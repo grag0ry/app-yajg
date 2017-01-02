@@ -266,7 +266,7 @@ my $options = {
     minimal   => 0,
 };
 
-GetOptions($options, @options) or usage(1);
+GetOptions($options, @options) or usage(2);
 
 die 'output must be one of ' . join(' ' => map {"'$_'"} sort keys %OUT) . "\n"
   unless $OUT{ $options->{'output'} };
@@ -323,14 +323,19 @@ for (grep { $options->{$_} } qw/key_pattern value_pattern/) {
 }
 
 usage(0) if $options->{'help'};
-usage(1) if -t STDIN and not @ARGV;
+usage(2) if -t STDIN and not @ARGV;
 
 $options->{'filename'} = 1 if @ARGV > 1;
+
+my $files = @ARGV || 1;
+my $success = 0;
 
 while (defined(my $data = read_file)) {
     my $ref = ref $data;
     $data = select_by_path($data, @select_path) || ($ref eq 'HASH' ? {} : []);
     $data = filter($data, $patterns{'key_pattern'}, $patterns{'value_pattern'});
+	$files--;
+    $success ||= size $data;
     say $ARGV . ':' if $options->{'filename'};
     $OUT{ $options->{'output'} }->($data, {
             color     => $options->{'color'},
@@ -338,6 +343,9 @@ while (defined(my $data = read_file)) {
             minimal   => $options->{'minimal'},
     });
 }
+
+exit 2 if $files;
+exit int not $success;
 
 __END__
 
@@ -466,6 +474,11 @@ Minimize output. Supported only by B<json> and B<perl> output types.
 Display short help message
 
 =back
+
+=head1 EXIT STATUS
+
+Normally the exit status is 0 if the any structure has size, 1 if no structures
+has size, and 2 if an error occurred.
 
 =head1 EXAMPLES
 
