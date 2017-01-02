@@ -11,6 +11,8 @@ use Pod::Usage qw();
 use JSON::XS qw();
 use Data::Dumper;
 
+our $VERSION = '0.10';
+
 my $CAN_DDP;
 my $DDP_ERR;
 
@@ -256,6 +258,7 @@ my @options = qw(
   output|o:s
   select|s:s
   value_pattern|P:s
+  version
 );
 
 my $options = {
@@ -267,6 +270,8 @@ my $options = {
 };
 
 GetOptions($options, @options) or usage(2);
+
+say("$0 version $VERSION"), exit(0) if $options->{'version'};
 
 die 'output must be one of ' . join(' ' => map {"'$_'"} sort keys %OUT) . "\n"
   unless $OUT{ $options->{'output'} };
