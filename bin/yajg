@@ -260,6 +260,7 @@ my @options = qw(
   max_depth|d:i
   minimal|m!
   output|o:s
+  quiet|q:!
   select|s:s
   value_pattern|P:s
   version
@@ -271,6 +272,7 @@ my $options = {
     filename  => 0,
     max_depth => 0,
     minimal   => 0,
+    quiet     => 0,
 };
 
 GetOptions($options, @options) or usage(2);
@@ -345,6 +347,7 @@ while (defined(my $data = read_file)) {
     $data = filter($data, $patterns{'key_pattern'}, $patterns{'value_pattern'});
 	$files--;
     $success ||= size $data;
+    next if $options->{'quiet'};
     say $ARGV . ':' if $options->{'filename'};
     $OUT{ $options->{'output'} }->($data, {
             color     => $options->{'color'},
@@ -471,6 +474,10 @@ How deep to traverse the data (0 for all)
 =item B<-m, --minimal>
 
 Minimize output. Supported only by B<json> and B<perl> output types.
+
+=item B<-q, --quiet>
+
+Quiet; do not write anything to standard output.
 
 =back
 
