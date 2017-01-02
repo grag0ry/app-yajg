@@ -22,6 +22,16 @@ For colored 'json' and 'perl' output types you need to install the highlight
 Installation
 ------------
 
+via cpan-minus:
+
+  cpanm https://bitbucket.org/gragory/yajg/get/master.tar.gz
+
+or
+
+  curl -L https://cpanmin.us | perl - https://bitbucket.org/gragory/yajg/get/master.tar.gz
+
+Manual:
+
   perl Makefile.PL # PREFIX=/prefix/to/install/
   make
   make install
