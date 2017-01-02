@@ -373,7 +373,7 @@ B<yajg> - yet another json grep.
 
 =head1 SYNOPSIS
 
-B<yajg> [B<-hcm>]
+B<yajg> [B<-chmq>]
 [B<-p> F<key_pattern>] [B<-P> F<value_pattern>] [B<-s> F<select_path>]
 [B<-o> F<output_format>] [B<-d> F<depth>]
 [F<files>]
