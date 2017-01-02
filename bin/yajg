@@ -167,6 +167,10 @@ sub filter {
                     $ret->{$_} = $data->{$_} if $data->{$_} =~ m/$val_pat/;
                 }
             }
+            elsif (defined $key_pat and m/$key_pat/) {
+                # only key pat defined
+                $ret->{$_} = $data->{$_};
+            }
             elsif (ref $data->{$_} ~~ [qw/ARRAY HASH/]) {
                 my $filtered = filter($data->{$_}, $key_pat, $val_pat, $visited, $r);
                 $ret->{$_} = $filtered if size($filtered);
