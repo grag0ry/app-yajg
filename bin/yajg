@@ -11,7 +11,7 @@ use Pod::Usage qw();
 use JSON::XS qw();
 use Data::Dumper;
 
-our $VERSION = '0.10';
+our $VERSION = '0.11';
 
 my $CAN_DDP;
 my $DDP_ERR;
