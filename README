@@ -24,11 +24,11 @@ Installation
 
 via cpan-minus:
 
-  cpanm https://bitbucket.org/gragory/App-yajg/get/master.tar.gz
+  cpanm https://bitbucket.org/gragory/app-yajg/get/master.tar.gz
 
 or
 
-  curl -L https://cpanmin.us | perl - https://bitbucket.org/gragory/App-yajg/get/master.tar.gz
+  curl -L https://cpanmin.us | perl - https://bitbucket.org/gragory/app-yajg/get/master.tar.gz
 
 Manual:
 

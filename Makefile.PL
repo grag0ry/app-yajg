@@ -20,7 +20,7 @@ WriteMakefile(
     META_MERGE => {
         resources => {
             license    => 'http://dev.perl.org/licenses/',
-            repository => 'https://bitbucket.org/gragory/App-yajg',
+            repository => 'https://bitbucket.org/gragory/app-yajg',
         },
     },
     dist => { COMPRESS => 'gzip -9f', SUFFIX => 'gz', },
