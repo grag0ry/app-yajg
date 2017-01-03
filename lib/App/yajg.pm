@@ -8,6 +8,38 @@ use utf8;
 
 our $VERSION = '0.12';
 
+sub highlight ($$) {
+    my ($string, $lang) = @_;
+
+    state $can_highlight = eval {
+        # FIXME: probably will not work if not unix os
+        qx(which highlight 2>/dev/null) and $? == 0
+    };
+    return $string unless $can_highlight;
+
+    # IPC::Open2 hangs on big data so we will do like this
+    my $pid = open(my $hl_out, '-|');
+    if (not defined $pid) {
+        warn "highlight failed: $!\n";
+        return $string;
+    }
+
+    unless ($pid) {
+        open(my $hl_in, '|-', 'highlight', '-O', 'ansi', '-S', $lang)
+          or die "$!\n";
+        print $hl_in $string;
+        close $hl_in;
+        exit 0;
+    }
+
+    local $/;
+    my $highlighted = <$hl_out>;
+    close $hl_out;    # may be waitpid($pid, 0); ??
+    return $string unless $? == 0;
+
+    return $highlighted || $string;
+}
+
 1;
 
 __END__

@@ -59,38 +59,6 @@ sub read_file () {
     return;
 }
 
-sub highlight ($$) {
-    my ($string, $lang) = @_;
-
-    state $can_highlight = eval {
-        # FIXME: probably will not work if not unix os
-        qx(which highlight 2>/dev/null) and $? == 0
-    };
-    return $string unless $can_highlight;
-
-    # IPC::Open2 hangs on big data so we will do like this
-    my $pid = open(my $hl_out, '-|');
-    if (not defined $pid) {
-        warn "highlight failed: $!\n";
-        return $string;
-    }
-
-    unless ($pid) {
-        open(my $hl_in, '|-', 'highlight', '-O', 'ansi', '-S', $lang)
-          or die "$!\n";
-        print $hl_in $string;
-        close $hl_in;
-        exit 0;
-    }
-
-    local $/;
-    my $highlighted = <$hl_out>;
-    close $hl_out;    # may be waitpid($pid, 0); ??
-    return $string unless $? == 0;
-
-    return $highlighted || $string;
-}
-
 sub parse_select ($) {
     my $select = shift // return;
     my @select_path;
@@ -272,7 +240,7 @@ my %OUT = (
               ->encode($data)
         };
         warn($@), return if $@;
-        $json = highlight($json, 'js') if $args->{'color'};
+        $json = App::yajg::highlight($json, 'js') if $args->{'color'};
         print $json;
     },
     'perl' => sub {
@@ -290,7 +258,7 @@ my %OUT = (
               ->Dump()
         };
         warn($@), return if $@;
-        $perl = highlight($perl, 'perl') if $args->{'color'};
+        $perl = App::yajg::highlight($perl, 'perl') if $args->{'color'};
         print $perl;
     },
 );
