@@ -8,14 +8,22 @@ use utf8;
 
 our $VERSION = '0.12';
 
-sub highlight ($$) {
-    my ($string, $lang) = @_;
+our %CAN;
 
-    state $can_highlight = eval {
+BEGIN {
+    $CAN{'highlight'} = eval {
         # FIXME: probably will not work if not unix os
         qx(which highlight 2>/dev/null) and $? == 0
     };
-    return $string unless $can_highlight;
+    # $CAN{'highlight'}->{'error'} = $@;
+    $CAN{'ddp'} = eval { require Data::Printer };
+    $CAN{'_error'}->{'ddp'} = $@;
+}
+
+sub highlight ($$) {
+    my ($string, $lang) = @_;
+
+    return $string unless $CAN{'highlight'};
 
     # IPC::Open2 hangs on big data so we will do like this
     my $pid = open(my $hl_out, '-|');

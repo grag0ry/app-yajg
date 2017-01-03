@@ -13,14 +13,6 @@ use JSON::XS qw();
 use Pod::Find qw(pod_where);
 use Pod::Usage qw();
 
-my $CAN_DDP;
-my $DDP_ERR;
-
-BEGIN {
-    $CAN_DDP = eval { require Data::Printer };
-    $DDP_ERR = $@;
-}
-
 sub usage ($) {
     my ($exitval) = @_;
     Pod::Usage::pod2usage(
@@ -279,7 +271,7 @@ my @options = qw(
 
 my $options = {
     color     => -t STDOUT,
-    output    => $CAN_DDP ? 'ddp' : 'json',
+    output    => $App::yajg::CAN{'ddp'} ? 'ddp' : 'json',
     filename  => 0,
     max_depth => 0,
     minimal   => 0,
@@ -293,8 +285,8 @@ say("$0 version $App::yajg::VERSION"), exit(0) if $options->{'version'};
 die 'output must be one of ' . join(' ' => map {"'$_'"} sort keys %OUT) . "\n"
   unless $OUT{ $options->{'output'} };
 
-die "can't require Data::Printer : $DDP_ERR\n"
-  if not $CAN_DDP and $options->{'output'} eq 'ddp';
+die "can't require Data::Printer : $App::yajg::CAN{'_error'}->{'ddp'}\n"
+  if not $App::yajg::CAN{'ddp'} and $options->{'output'} eq 'ddp';
 
 my @select_path = parse_select $options->{'select'};
 
