@@ -25,6 +25,6 @@ WriteMakefile(
     },
     dist => { COMPRESS => 'gzip -9f', SUFFIX => 'gz', },
     MAN1PODS => {
-        'bin/yajg' => 'blib/man1/yajg.1',
+        'lib/App/yajg.pm' => 'blib/man1/yajg.1',
     },
 );
