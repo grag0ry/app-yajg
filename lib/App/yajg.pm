@@ -6,7 +6,7 @@ use warnings;
 no if $] >= 5.017011, warnings => 'experimental::smartmatch';
 use utf8;
 
-our $VERSION = '0.11';
+our $VERSION = '0.12';
 
 1;
 
