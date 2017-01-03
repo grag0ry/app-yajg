@@ -24,23 +24,13 @@ sub usage ($) {
     );
 }
 
-sub warn_without_line {
-    warn
-        shift =~ s/at (?:\Q$0\E|\(eval [0-9]++\)) line [0-9]++(?:\.|, <> (?:chunk|line) [0-9]++\.)//r
-}
-
-sub die_without_line {
-    die
-        shift =~ s/at (?:\Q$0\E|\(eval [0-9]++\)) line [0-9]++(?:\.|, <> (?:chunk|line) [0-9]++\.)//r
-}
-
 sub size ($) {
     ref $_[0] eq 'ARRAY' and @{ $_[0] } or ref $_[0] eq 'HASH' and %{ $_[0] }
 }
 
 sub read_file () {
     local $/;
-    local $SIG{__WARN__} = \&warn_without_line;
+    local $SIG{__WARN__} = \&App::yajg::warn_without_line;
     while (<>) {
         utf8::encode($_);
         $_ = eval { JSON::XS::decode_json($_) };
@@ -75,7 +65,7 @@ sub parse_select ($) {
         # /..../
         elsif (s/^\/(.*)\/$/$1/) {
             $type = 'REGEXP';
-            local $SIG{__DIE__} = \&die_without_line;
+            local $SIG{__DIE__} = \&App::yajg::die_without_line;
             eval { $_ = qr/$_/ } or die "Failed to parse select: $@";
         }
         else {
@@ -210,7 +200,7 @@ my %OUT = (
     },
     'json' => sub {
         my ($data, $args) = @_;
-        local $SIG{__WARN__} = \&warn_without_line;
+        local $SIG{__WARN__} = \&App::yajg::warn_without_line;
 
         if ($args->{'max_depth'}) {
             my $VAR1;
@@ -237,7 +227,7 @@ my %OUT = (
     },
     'perl' => sub {
         my ($data, $args) = @_;
-        local $SIG{__WARN__} = \&warn_without_line;
+        local $SIG{__WARN__} = \&App::yajg::warn_without_line;
         local $Data::Dumper::Useperl = 1;
         my $perl = eval {
             Data::Dumper->new([$data])
@@ -293,7 +283,7 @@ my @select_path = parse_select $options->{'select'};
 my %patterns;
 
 for (grep { $options->{$_} } qw/key_pattern value_pattern/) {
-    local $SIG{__DIE__} = \&die_without_line;
+    local $SIG{__DIE__} = \&App::yajg::die_without_line;
     $patterns{$_} = eval {qr/$options->{$_}/};
     die "Bad option $_: $@" if $@;
 }

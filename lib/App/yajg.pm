@@ -20,6 +20,14 @@ BEGIN {
     $CAN{'_error'}->{'ddp'} = $@;
 }
 
+sub remove_at_line ($) {
+    (shift // '') =~
+      s/at (?:\Q$0\E|\(eval [0-9]++\)|-[eE]) line [0-9]++(?:\.|, <> (?:chunk|line) [0-9]++\.)//r
+}
+
+sub warn_without_line { warn remove_at_line shift }
+sub die_without_line  { die remove_at_line shift }
+
 sub highlight ($$) {
     my ($string, $lang) = @_;
 
