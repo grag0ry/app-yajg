@@ -71,6 +71,7 @@ sub parse_select ($) {
             my $err;
             for (split ',') {
                 s/^\s*|\s*$//g;
+                next unless length $_;
                 unless (m/^[+-]?[0-9]++$/) {
                     warn "Failed to parse select: '$_' not a number\n";
                     $err = 1;
