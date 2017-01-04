@@ -92,6 +92,43 @@ sub parse_select ($) {
     return @select_path;
 }
 
+sub select_by_path {
+    my $data = shift;
+
+    # no path
+    return $data unless @_;
+    # we can select only at ARRAY or HASH
+    return undef unless ref $data ~~ [qw/HASH ARRAY/];
+
+    my $current = shift;
+    # grep lambda for keys
+    my $grep    = $current->{'type'} eq 'REGEXP'
+      ? sub { shift =~ m/$current->{'val'}/ }
+      : sub { shift eq $current->{'val'} };
+    if (ref $data eq 'HASH') {
+        return if $current->{'type'} eq 'SLICE';
+        my %selected = ();
+        for (grep { $grep->($_) } keys %$data) {
+            my $selected = select_by_path($data->{$_}, @_);
+            $selected{$_} = $selected if defined $selected;
+        }
+        return %selected ? \%selected : undef;
+    }
+    elsif (ref $data eq 'ARRAY') {
+        return if $current->{'type'} eq 'HASH';
+        my @selected;
+        for (
+            $current->{'type'} eq 'SLICE'
+            ? (@$data[@{ $current->{'val'} }])
+            : (map { $data->[$_] } grep { $grep->($_) } keys @$data)
+          ) {
+            my $selected = select_by_path($_, @_);
+            push @selected, $selected if defined $selected;
+        }
+        return @selected ? \@selected : undef;
+    }
+    return;
+}
 
 sub highlight ($$) {
     my ($string, $lang) = @_;
