@@ -31,6 +31,10 @@ sub remove_at_line ($) {
 sub warn_without_line { warn remove_at_line shift }
 sub die_without_line  { die remove_at_line shift }
 
+sub size ($) {
+    ref $_[0] eq 'ARRAY' and @{ $_[0] } or ref $_[0] eq 'HASH' and %{ $_[0] }
+}
+
 sub highlight ($$) {
     my ($string, $lang) = @_;
 

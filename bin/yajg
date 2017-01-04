@@ -7,9 +7,7 @@ no if $] >= 5.017011, warnings => 'experimental::smartmatch';
 use utf8;
 
 use App::yajg;
-use Data::Dumper;
 use Getopt::Long qw(:config no_ignore_case bundling no_auto_abbrev);
-use JSON::XS qw();
 use Pod::Find qw(pod_where);
 use Pod::Usage qw();
 
@@ -22,10 +20,6 @@ sub usage ($) {
         -output   => $exitval ? \*STDERR : \*STDOUT,
         -input    => pod_where({ -inc => 1 }, 'App::yajg'),
     );
-}
-
-sub size ($) {
-    ref $_[0] eq 'ARRAY' and @{ $_[0] } or ref $_[0] eq 'HASH' and %{ $_[0] }
 }
 
 sub read_file () {
@@ -166,7 +160,7 @@ sub filter {
             }
             elsif (ref $data->{$_} ~~ [qw/ARRAY HASH/]) {
                 my $filtered = filter($data->{$_}, $key_pat, $val_pat, $visited, $r);
-                $ret->{$_} = $filtered if size($filtered);
+                $ret->{$_} = $filtered if App::yajg::size($filtered);
             }
             else {
                 next;
@@ -178,7 +172,7 @@ sub filter {
         for (@$data) {
             if (ref $_ ~~ [qw/HASH ARRAY/]) {
                 my $filtered = filter($_, $key_pat, $val_pat, $visited, $r);
-                push @$ret, $filtered if size($filtered);
+                push @$ret, $filtered if App::yajg::size($filtered);
             }
             elsif (defined $val_pat and defined $_ and not ref $_ and m/$val_pat/) {
                 push @$ret, $_;
@@ -245,7 +239,7 @@ while (defined(my $data = read_file)) {
     $data = select_by_path($data, @select_path) || ($ref eq 'HASH' ? {} : []);
     $data = filter($data, $patterns{'key_pattern'}, $patterns{'value_pattern'});
 	$files--;
-    $success ||= size $data;
+    $success ||= App::yajg::size $data;
     next if $options->{'quiet'};
     say $ARGV . ':' if $options->{'filename'};
     $App::yajg::OUT{ $options->{'output'} }->($data, {
