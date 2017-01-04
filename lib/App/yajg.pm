@@ -282,6 +282,14 @@ our %OUT = (
     },
 );
 
+sub validate_output ($) {
+    my $output = shift;
+    die 'output must be one of ' . join(', ' => map {"'$_'"} sort keys %OUT) . "\n"
+      unless $OUT{$output};
+    die "can't require Data::Printer : $CAN{'_error'}->{'ddp'}\n"
+      if not $CAN{'ddp'} and $output eq 'ddp';
+}
+
 1;
 
 __END__
