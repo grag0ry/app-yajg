@@ -102,7 +102,7 @@ sub select_by_path {
 
     my $current = shift;
     # grep lambda for keys
-    my $grep    = $current->{'type'} eq 'REGEXP'
+    my $grep = $current->{'type'} eq 'REGEXP'
       ? sub { shift =~ m/$current->{'val'}/ }
       : sub { shift eq $current->{'val'} };
     if (ref $data eq 'HASH') {

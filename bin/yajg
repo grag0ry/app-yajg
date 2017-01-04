@@ -3,7 +3,6 @@
 use 5.014000;
 use strict;
 use warnings;
-no if $] >= 5.017011, warnings => 'experimental::smartmatch';
 use utf8;
 
 use App::yajg;
@@ -77,7 +76,7 @@ while (defined(my $data = App::yajg::read_next_json_file)) {
     my $ref = ref $data;
     $data = App::yajg::select_by_path($data, @select_path) || ($ref eq 'HASH' ? {} : []);
     $data = App::yajg::filter($data, $patterns{'key_pattern'}, $patterns{'value_pattern'});
-	$files--;
+    $files--;
     $success ||= App::yajg::size $data;
     next if $options->{'quiet'};
     say $ARGV . ':' if $options->{'filename'};
@@ -90,4 +89,3 @@ while (defined(my $data = App::yajg::read_next_json_file)) {
 
 exit 2 if $files;
 exit int not $success;
-
