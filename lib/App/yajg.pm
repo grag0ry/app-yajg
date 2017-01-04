@@ -6,6 +6,9 @@ use warnings;
 no if $] >= 5.017011, warnings => 'experimental::smartmatch';
 use utf8;
 
+use Data::Dumper;
+use JSON::XS qw();
+
 our $VERSION = '0.12';
 
 our %CAN;
@@ -89,7 +92,7 @@ our %OUT = (
               ->encode($data)
         };
         warn($@), return if $@;
-        $json = App::yajg::highlight($json, 'js') if $args->{'color'};
+        $json = highlight($json, 'js') if $args->{'color'};
         print $json;
     },
     'perl' => sub {
@@ -107,7 +110,7 @@ our %OUT = (
               ->Dump()
         };
         warn($@), return if $@;
-        $perl = App::yajg::highlight($perl, 'perl') if $args->{'color'};
+        $perl = highlight($perl, 'perl') if $args->{'color'};
         print $perl;
     },
 );
