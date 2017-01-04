@@ -130,6 +130,74 @@ sub select_by_path {
     return;
 }
 
+sub filter {
+    my ($data, $key_pat, $val_pat, $visited, $r) = @_;
+
+    # Nothing to filter if we have no filter patterns
+    return $data unless defined $key_pat or defined $val_pat;
+
+    # Deep recursion protection
+    $r //= 0;
+    if (++$r > 300) {
+        warn "Too deep filtering\n";
+        return $data;
+    }
+
+    # for $val_pat we do grep at array or hash loops
+    return $data unless ref $data ~~ [qw/ARRAY HASH/];
+
+    # If we have been already visited this ref
+    $visited //= {};
+    return $visited->{$data} if $visited->{$data};
+
+    my $ret;
+
+    if (ref $data eq 'HASH') {
+        $ret = {};
+        for (keys %$data) {
+            if (not ref $data->{$_} and defined $data->{$_}) {
+                # key and value grep
+                if (defined $key_pat and defined $val_pat) {
+                    $ret->{$_} = $data->{$_} if m/$key_pat/ and $data->{$_} =~ m/$val_pat/;
+                }
+                # key only
+                elsif (defined $key_pat) {
+                    $ret->{$_} = $data->{$_} if m/$key_pat/;
+                }
+                # value only
+                elsif (defined $val_pat) {
+                    $ret->{$_} = $data->{$_} if $data->{$_} =~ m/$val_pat/;
+                }
+            }
+            elsif (defined $key_pat and m/$key_pat/) {
+                # only key pat defined
+                $ret->{$_} = $data->{$_};
+            }
+            elsif (ref $data->{$_} ~~ [qw/ARRAY HASH/]) {
+                my $filtered = filter($data->{$_}, $key_pat, $val_pat, $visited, $r);
+                $ret->{$_} = $filtered if size($filtered);
+            }
+            else {
+                next;
+            }
+        }
+    }
+    elsif (ref $data eq 'ARRAY') {
+        $ret = [];
+        for (@$data) {
+            if (ref $_ ~~ [qw/HASH ARRAY/]) {
+                my $filtered = filter($_, $key_pat, $val_pat, $visited, $r);
+                push @$ret, $filtered if size($filtered);
+            }
+            elsif (defined $val_pat and defined $_ and not ref $_ and m/$val_pat/) {
+                push @$ret, $_;
+            }
+        }
+    }
+
+    return $visited->{$data} = $ret;
+}
+
 sub highlight ($$) {
     my ($string, $lang) = @_;
 
