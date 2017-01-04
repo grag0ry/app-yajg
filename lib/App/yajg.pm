@@ -56,6 +56,62 @@ sub highlight ($$) {
     return $highlighted || $string;
 }
 
+our %OUT = (
+    'ddp' => sub {
+        my ($data, $args) = @_;
+        my $ddp = Data::Printer::np($data,
+            colored   => $args->{'color'},
+            max_depth => $args->{'max_depth'},
+        );
+        say $ddp;
+    },
+    'json' => sub {
+        my ($data, $args) = @_;
+        local $SIG{__WARN__} = \&warn_without_line;
+
+        if ($args->{'max_depth'}) {
+            my $VAR1;
+            eval Data::Dumper->new([$data])->Maxdepth($args->{'max_depth'})->Dump();
+            if ($@ or not defined $VAR1) {
+                warn "max_depth failed: $@";
+            }
+            else {
+                $data = $VAR1;
+            }
+        }
+
+        my $json = eval {
+            JSON::XS
+              ->new
+              ->pretty(int not $args->{'minimal'})
+              ->allow_nonref
+              ->canonical
+              ->encode($data)
+        };
+        warn($@), return if $@;
+        $json = App::yajg::highlight($json, 'js') if $args->{'color'};
+        print $json;
+    },
+    'perl' => sub {
+        my ($data, $args) = @_;
+        local $SIG{__WARN__} = \&warn_without_line;
+        local $Data::Dumper::Useperl = 1;
+        my $perl = eval {
+            Data::Dumper->new([$data])
+              ->Indent(int not $args->{'minimal'})
+              ->Pair($args->{'minimal'} ? '=>' : ' => ')
+              ->Terse(1)
+              ->Sortkeys(int not $args->{'minimal'})
+              ->Useqq(0)
+              ->Maxdepth($args->{'max_depth'})
+              ->Dump()
+        };
+        warn($@), return if $@;
+        $perl = App::yajg::highlight($perl, 'perl') if $args->{'color'};
+        print $perl;
+    },
+);
+
 1;
 
 __END__

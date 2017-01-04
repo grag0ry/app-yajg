@@ -189,62 +189,6 @@ sub filter {
     return $visited->{$data} = $ret;
 }
 
-my %OUT = (
-    'ddp' => sub {
-        my ($data, $args) = @_;
-        my $ddp = Data::Printer::np($data,
-            colored   => $args->{'color'},
-            max_depth => $args->{'max_depth'},
-        );
-        say $ddp;
-    },
-    'json' => sub {
-        my ($data, $args) = @_;
-        local $SIG{__WARN__} = \&App::yajg::warn_without_line;
-
-        if ($args->{'max_depth'}) {
-            my $VAR1;
-            eval Data::Dumper->new([$data])->Maxdepth($args->{'max_depth'})->Dump();
-            if ($@ or not defined $VAR1) {
-                warn "max_depth failed: $@";
-            }
-            else {
-                $data = $VAR1;
-            }
-        }
-
-        my $json = eval {
-            JSON::XS
-              ->new
-              ->pretty(int not $args->{'minimal'})
-              ->allow_nonref
-              ->canonical
-              ->encode($data)
-        };
-        warn($@), return if $@;
-        $json = App::yajg::highlight($json, 'js') if $args->{'color'};
-        print $json;
-    },
-    'perl' => sub {
-        my ($data, $args) = @_;
-        local $SIG{__WARN__} = \&App::yajg::warn_without_line;
-        local $Data::Dumper::Useperl = 1;
-        my $perl = eval {
-            Data::Dumper->new([$data])
-              ->Indent(int not $args->{'minimal'})
-              ->Pair($args->{'minimal'} ? '=>' : ' => ')
-              ->Terse(1)
-              ->Sortkeys(int not $args->{'minimal'})
-              ->Useqq(0)
-              ->Maxdepth($args->{'max_depth'})
-              ->Dump()
-        };
-        warn($@), return if $@;
-        $perl = App::yajg::highlight($perl, 'perl') if $args->{'color'};
-        print $perl;
-    },
-);
-
 my @options = qw(
   color|c!
   filename!
@@ -272,8 +216,8 @@ GetOptions($options, @options) or usage(2);
 
 say("$0 version $App::yajg::VERSION"), exit(0) if $options->{'version'};
 
-die 'output must be one of ' . join(' ' => map {"'$_'"} sort keys %OUT) . "\n"
-  unless $OUT{ $options->{'output'} };
+die 'output must be one of ' . join(', ' => map {"'$_'"} sort keys %App::yajg::OUT) . "\n"
+  unless $App::yajg::OUT{ $options->{'output'} };
 
 die "can't require Data::Printer : $App::yajg::CAN{'_error'}->{'ddp'}\n"
   if not $App::yajg::CAN{'ddp'} and $options->{'output'} eq 'ddp';
@@ -304,7 +248,7 @@ while (defined(my $data = read_file)) {
     $success ||= size $data;
     next if $options->{'quiet'};
     say $ARGV . ':' if $options->{'filename'};
-    $OUT{ $options->{'output'} }->($data, {
+    $App::yajg::OUT{ $options->{'output'} }->($data, {
             color     => $options->{'color'},
             max_depth => $options->{'max_depth'},
             minimal   => $options->{'minimal'},
