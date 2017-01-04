@@ -50,6 +50,48 @@ sub read_next_json_file () {
     return;
 }
 
+sub parse_select ($) {
+    my $select = shift // return;
+    my @select_path;
+    # split by '.' exept '\.'
+    for (split /(?<!\\)\.+/ => $select) {
+        # now we can do unescape '\.'
+        s/\\\././g;
+        my $type = '';
+        # {....}
+        if (s/^\{(.*)\}$/$1/) {
+            $type = 'HASH';
+        }
+        # [....]
+        elsif (s/^\[(.*)\]$/$1/) {
+            $type = 'SLICE';
+            s/^\s*|\s*$//g;    # trim
+            my $list = [/([+-]?[0-9]++)\s*(?:,|$)/g];    # '2, 3, -2' -> [2, 3, 4]
+            die "Failed to parse select: '$_' not a number or list of numbers\n"
+              unless @$list;
+            $_ = $list;
+        }
+        # /..../
+        elsif (s/^\/(.*)\/$/$1/) {
+            $type = 'REGEXP';
+            local $SIG{__DIE__} = \&die_without_line;
+            eval { $_ = qr/$_/ } or die "Failed to parse select: $@";
+        }
+        else {
+            $type = 'UNKNOWN';
+            no warnings 'uninitialized';
+            s/^\\(\/)|\\(\/)$/$1$2/g;    # \/...\/ -> /.../
+            s/^\\(\{)|\\(\})$/$1$2/g;    # \{...\} -> {...}
+            s/^\\(\[)|\\(\])$/$1$2/g;    # \[...\] -> [...]
+        }
+        push @select_path, {
+            type => $type,
+            val  => $_,
+        };
+    }
+    return @select_path;
+}
+
 
 sub highlight ($$) {
     my ($string, $lang) = @_;
