@@ -23,9 +23,11 @@ BEGIN {
     $CAN{'_error'}->{'ddp'} = $@;
 }
 
-sub remove_at_line ($) {
-    (shift // '') =~
-      s/at (?:\Q$0\E|\(eval [0-9]++\)|-[eE]) line [0-9]++(?:\.|, <> (?:chunk|line) [0-9]++\.)//r
+{
+    my $inc = caller() ? $INC{ __PACKAGE__ =~ s/::/\//r . '.pm' } : undef;
+    my $at = join '|' => "\Q$0\E", '\(eval [0-9]++\)', '-[eE]', $inc ? "\Q$inc\E" : ();
+    my $re = qr/at (?:$at) line [0-9]++(?:\.|, <> (?:chunk|line) [0-9]++\.)/;
+    sub remove_at_line ($) { (shift // '') =~ s/$re//r }
 }
 
 sub warn_without_line { warn remove_at_line shift }
@@ -34,6 +36,20 @@ sub die_without_line  { die remove_at_line shift }
 sub size ($) {
     ref $_[0] eq 'ARRAY' and @{ $_[0] } or ref $_[0] eq 'HASH' and %{ $_[0] }
 }
+
+sub read_next_json_file () {
+    local $/;
+    local $SIG{__WARN__} = \&warn_without_line;
+    while (<>) {
+        utf8::encode($_);
+        $_ = eval { JSON::XS::decode_json($_) };
+        warn "Failed to parse $ARGV: $@" if $@;
+        next unless ref $_;
+        return $_;
+    }
+    return;
+}
+
 
 sub highlight ($$) {
     my ($string, $lang) = @_;
