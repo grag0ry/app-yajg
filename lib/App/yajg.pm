@@ -66,9 +66,20 @@ sub parse_select ($) {
         elsif (s/^\[(.*)\]$/$1/) {
             $type = 'SLICE';
             s/^\s*|\s*$//g;    # trim
-            my $list = [/([+-]?[0-9]++)\s*(?:,|$)/g];    # '2, 3, -2' -> [2, 3, 4]
+            # '2, 3, -2' -> [2, 3, 4]
+            my $list = [];
+            my $err;
+            for (split ',') {
+                s/^\s*|\s*$//g;
+                unless (m/^[+-]?[0-9]++$/) {
+                    warn "Failed to parse select: '$_' not a number\n";
+                    $err = 1;
+                    next;
+                }
+                push @$list, int($_);
+            }
             die "Failed to parse select: '$_' not a number or list of numbers\n"
-              unless @$list;
+              if $err or not @$list;
             $_ = $list;
         }
         # /..../
