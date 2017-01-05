@@ -81,6 +81,17 @@ while (defined(my $data = App::yajg::read_next_json_file)) {
     $data //= $ref eq 'HASH' ? {} : [];
     $data = App::yajg::filter($data, $patterns{'key-pattern'}, $patterns{'value-pattern'});
 
+    App::yajg::modify_data($data, [
+        {
+            condition => sub { ref $_[0] eq 'JSON::PP::Boolean' },
+            cb        => sub {
+                my $x = 1;
+                my $y = 0;
+                $_[0] = $_[0] ? \$x : \$y;
+            },
+        },
+    ]);
+
     $files--;
     $success ||= App::yajg::size($data);
 

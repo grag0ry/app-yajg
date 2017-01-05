@@ -231,6 +231,23 @@ sub filter {
     return $visited->{$data} = $ret;
 }
 
+sub modify_data {
+    if @_ == 1 return;
+    my $hooks = pop;
+    if (ref $_[0] eq 'HASH') {
+        modify_data($_, $hooks) for values %{$_[0]};
+    }
+    elsif (ref $_[0] eq 'ARRAY') {
+       # $_ = 1 for @$data;
+        modify_data($_, $hooks) for @{$_[0]};
+    }
+    else {
+        for (@$hooks) {
+            $_->{'cb'}->($_[0]) if $_->{'condition'}->($_[0]);
+        }
+    }
+}
+
 sub highlight ($$) {
     my ($string, $lang) = @_;
 
