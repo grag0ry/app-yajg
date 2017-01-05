@@ -233,14 +233,22 @@ sub filter {
 
 sub modify_data {
     return if @_ == 1;
+
+    my $r = 0;
+    $r = pop if @_ == 3;
+    if (++$r > 300) {
+        warn "Too deep modification\n";
+        return;
+    }
+
     my $hooks = pop;
     return unless size $hooks;
 
     if (ref $_[0] eq 'HASH') {
-        modify_data($_, $hooks) for values %{$_[0]};
+        modify_data($_, $hooks, $r) for values %{$_[0]};
     }
     elsif (ref $_[0] eq 'ARRAY') {
-        modify_data($_, $hooks) for @{$_[0]};
+        modify_data($_, $hooks, $r) for @{$_[0]};
     }
     else {
         $_->{'cb'}->($_[0]) for grep { $_->{'condition'}->($_[0]) } @$hooks;
