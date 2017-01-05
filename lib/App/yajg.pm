@@ -350,11 +350,11 @@ Simple grep and pretty output for json in each files or standard input.
 
 =over 4
 
-=item B<-p, --key_pattern>
+=item B<-p, --key-pattern>
 
 Perl regexp pattern for matching hash keys.
 
-=item B<-P, --value_pattern>
+=item B<-P, --value-pattern>
 
 Perl regexp pattern for matching array or hash values.
 
@@ -366,7 +366,7 @@ Select the element at the structure for grep by the given path. For example:
 
  yajg -s {rows}.[0,1,2]./id|title/
 
-If there are no L<-p|/-p, --key_pattern> or L<-P|/-P, --value_pattern> options
+If there are no L<-p|/-p, --key-pattern> or L<-P|/-P, --value-pattern> options
 provided, the B<yajg> will dump the full structure by the path. The path must
 be dot-separated (C<.>) string which can contains the following elements:
 
@@ -433,7 +433,7 @@ to install the L<highlight|http://www.andre-simon.de/> program.
 Print or hide filenames. By default print filenames if there are more than one
 files.
 
-=item B<-d, --max_depth>
+=item B<-d, --max-depth>
 
 How deep to traverse the data (0 for all)
 
