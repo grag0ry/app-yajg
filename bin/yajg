@@ -73,17 +73,13 @@ usage(2) if -t STDIN and not @ARGV;
 my @hooks;
 # To prevent bug with max_depth and boolean types for json output
 if ($options->{'output'} eq 'json' and $options->{'max-depth'}) {
-    push @hooks, {
-        condition => sub {
-            defined $_[0]
-              and ref $_[0]
-              and $_[0]->isa('Types::Serialiser::BooleanBase')
-        },
-        cb => sub {
-            $_[0] = $_[0]
-              ? \(my $t = 1)
-              : \(my $f = 0)
-        },
+    push @hooks, sub {
+        return unless defined $_[0]
+          and ref $_[0]
+          and $_[0]->isa('Types::Serialiser::BooleanBase');
+        $_[0] = $_[0]
+          ? \(my $t = 1)
+          : \(my $f = 0)
     };
 }
 

@@ -18,12 +18,7 @@ my $data = {
 };
 push @{ $data->{'a'} }, $data->{'b'};
 
-my $hooks = [
-    {
-        condition => sub {1},
-        cb => sub { $_[0] = 'test' },
-    }
-];
+my $hooks = [sub { $_[0] = 'test' }];
 
 my $expected = {
     a => [qw/test test test/],

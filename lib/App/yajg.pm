@@ -261,7 +261,7 @@ sub modify_data {
         $visited->{ $_[0] } = 1;
     }
     else {
-        $_->{'cb'}->($_[0]) for grep { $_->{'condition'}->($_[0]) } @$hooks;
+        $_->($_[0]) for @$hooks;
     }
 }
 
