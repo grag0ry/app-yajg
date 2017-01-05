@@ -23,6 +23,8 @@ BEGIN {
     $CAN{'_error'}->{'ddp'} = $@;
 }
 
+sub MAX_RECURSION () {300}
+
 {
     my $inc = caller() ? $INC{ __PACKAGE__ =~ s/::/\//r . '.pm' } : undef;
     my $at = join '|' => "\Q$0\E", '\(eval [0-9]++\)', '-[eE]', $inc ? "\Q$inc\E" : ();
@@ -178,7 +180,7 @@ sub filter {
 
     # Deep recursion protection
     $r //= 0;
-    if (++$r > 300) {
+    if (++$r > MAX_RECURSION) {
         warn "Too deep filtering\n";
         return $data;
     }
@@ -236,7 +238,7 @@ sub modify_data {
 
     my $r = 0;
     $r = pop if @_ == 3;
-    if (++$r > 300) {
+    if (++$r > MAX_RECURSION) {
         warn "Too deep modification\n";
         return;
     }
@@ -245,10 +247,10 @@ sub modify_data {
     return unless size $hooks;
 
     if (ref $_[0] eq 'HASH') {
-        modify_data($_, $hooks, $r) for values %{$_[0]};
+        modify_data($_, $hooks, $r) for values %{ $_[0] };
     }
     elsif (ref $_[0] eq 'ARRAY') {
-        modify_data($_, $hooks, $r) for @{$_[0]};
+        modify_data($_, $hooks, $r) for @{ $_[0] };
     }
     else {
         $_->{'cb'}->($_[0]) for grep { $_->{'condition'}->($_[0]) } @$hooks;
