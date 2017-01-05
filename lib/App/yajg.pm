@@ -335,7 +335,7 @@ B<App::yajg> - yet another json grep.
 
 =head1 SYNOPSIS
 
-B<yajg> [B<-chmq>]
+B<yajg> [B<-chimq>]
 [B<-p> F<key_pattern>] [B<-P> F<value_pattern>] [B<-s> F<select_path>]
 [B<-o> F<output_format>] [B<-d> F<depth>]
 [F<files>]
@@ -360,13 +360,17 @@ Perl regexp pattern for matching array or hash values.
 
 B<WARNING> can change number type to string.
 
+=item B<-i, --ignore-case>
+
+Ignore case distinctions in both the L</-p, --key-pattern> and the L</-P, --value-pattern> options.
+
 =item B<-s, --select>
 
 Select the element at the structure for grep by the given path. For example:
 
  yajg -s {rows}.[0,1,2]./id|title/
 
-If there are no L<-p|/-p, --key-pattern> or L<-P|/-P, --value-pattern> options
+If there are no L</-p, --key-pattern> or L</-P, --value-pattern> options
 provided, the B<yajg> will dump the full structure by the path. The path must
 be dot-separated (C<.>) string which can contains the following elements:
 

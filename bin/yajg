@@ -30,6 +30,7 @@ my @options = qw(
   color|c!
   filename!
   help|h!
+  ignore-case|i!
   key-pattern|p:s
   max-depth|d:i
   minimal|m!
@@ -42,9 +43,9 @@ my @options = qw(
 
 my $options = {
     color       => -t STDOUT,
-    output      => $App::yajg::CAN{'ddp'} ? 'ddp' : 'json',
     filename    => 0,
     'max-depth' => 0,
+    output      => $App::yajg::CAN{'ddp'} ? 'ddp' : 'json',
 };
 
 GetOptions($options, @options) or usage(2);
@@ -55,7 +56,9 @@ my @select_path = App::yajg::parse_select($options->{'select'});
 my %patterns;
 for (grep { $options->{$_} } qw/key-pattern value-pattern/) {
     local $SIG{__DIE__} = \&App::yajg::die_without_line;
-    $patterns{$_} = eval {qr/$options->{$_}/};
+    my $pat = $options->{$_};
+    $pat = '(?i)' . $pat if $options->{'ignore-case'};
+    $patterns{$_} = eval {qr/$pat/};
     die "Bad option $_: $@" if $@;
 }
 
