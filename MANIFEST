@@ -4,3 +4,8 @@ LICENSE
 Makefile.PL
 MANIFEST
 README
+t/00-simple-use.t
+t/01-size.t
+t/02-parse_select.t
+t/03-select_by_path.t
+t/04-filter.t

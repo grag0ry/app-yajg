@@ -9,7 +9,7 @@ use utf8;
 use Data::Dumper;
 use JSON::XS qw();
 
-our $VERSION = '0.13';
+our $VERSION = '0.14';
 
 our %CAN;
 
@@ -66,9 +66,21 @@ sub parse_select ($) {
         elsif (s/^\[(.*)\]$/$1/) {
             $type = 'SLICE';
             s/^\s*|\s*$//g;    # trim
-            my $list = [/([+-]?[0-9]++)\s*(?:,|$)/g];    # '2, 3, -2' -> [2, 3, 4]
+            # '2, 3, -2' -> [2, 3, 4]
+            my $list = [];
+            my $err;
+            for (split ',') {
+                s/^\s*|\s*$//g;
+                next unless length $_;
+                unless (m/^[+-]?[0-9]++$/) {
+                    warn "Failed to parse select: '$_' not a number\n";
+                    $err = 1;
+                    next;
+                }
+                push @$list, int($_);
+            }
             die "Failed to parse select: '$_' not a number or list of numbers\n"
-              unless @$list;
+              if $err or not @$list;
             $_ = $list;
         }
         # /..../
@@ -101,33 +113,61 @@ sub select_by_path {
     return undef unless ref $data ~~ [qw/HASH ARRAY/];
 
     my $current = shift;
-    # grep lambda for keys
-    my $grep = $current->{'type'} eq 'REGEXP'
-      ? sub { shift =~ m/$current->{'val'}/ }
-      : sub { shift eq $current->{'val'} };
+    my $type    = $current->{'type'};
+    my $val     = $current->{'val'};
     if (ref $data eq 'HASH') {
-        return if $current->{'type'} eq 'SLICE';
-        my %selected = ();
-        for (grep { $grep->($_) } keys %$data) {
-            my $selected = select_by_path($data->{$_}, @_);
-            $selected{$_} = $selected if defined $selected;
+        given ($type) {
+            when ([qw/HASH UNKNOWN/]) {
+                return undef unless exists $data->{$val};
+                my $selected = select_by_path($data->{$val}, @_);
+                return undef if @_ and not defined $selected;
+                return { $val => $selected };
+            }
+            when ('REGEXP') {
+                my %selected = ();
+                for (grep {m/$val/} keys %$data) {
+                    my $selected = select_by_path($data->{$_}, @_);
+                    next if @_ and not defined $selected;
+                    $selected{$_} = $selected;
+                }
+                return %selected ? \%selected : undef;
+            }
+            default { return undef }
         }
-        return %selected ? \%selected : undef;
     }
     elsif (ref $data eq 'ARRAY') {
-        return if $current->{'type'} eq 'HASH';
-        my @selected;
-        for (
-            $current->{'type'} eq 'SLICE'
-            ? (@$data[@{ $current->{'val'} }])
-            : (map { $data->[$_] } grep { $grep->($_) } keys @$data)
-          ) {
-            my $selected = select_by_path($_, @_);
-            push @selected, $selected if defined $selected;
+        given ($type) {
+            when ('SLICE') {
+                my @slice = @$data[@$val];
+                return undef unless @slice;
+                my @selected;
+                for (@slice) {
+                    my $selected = select_by_path($_, @_);
+                    next if @_ and not defined $selected;
+                    push @selected, $selected;
+                }
+                return @selected ? \@selected : undef;
+            }
+            when ('REGEXP') {
+                my @selected;
+                for (grep {m/$val/} keys @$data) {
+                    my $selected = select_by_path($data->[$_], @_);
+                    next if @_ and not defined $selected;
+                    push @selected, $selected;
+                }
+                return @selected ? \@selected : undef;
+            }
+            when ('UNKNOWN') {
+                return undef unless $val =~ m/^[+-]?[0-9]++$/;
+                return undef unless exists $data->[$val];
+                my $selected = select_by_path($data->[$val], @_);
+                return undef if @_ and not defined $selected;
+                return [$selected];
+            }
+            default { return undef }
         }
-        return @selected ? \@selected : undef;
     }
-    return;
+    return undef;
 }
 
 sub filter {
@@ -155,22 +195,15 @@ sub filter {
     if (ref $data eq 'HASH') {
         $ret = {};
         for (keys %$data) {
-            if (not ref $data->{$_} and defined $data->{$_}) {
-                # key and value grep
-                if (defined $key_pat and defined $val_pat) {
-                    $ret->{$_} = $data->{$_} if m/$key_pat/ and $data->{$_} =~ m/$val_pat/;
-                }
-                # key only
-                elsif (defined $key_pat) {
-                    $ret->{$_} = $data->{$_} if m/$key_pat/;
-                }
-                # value only
-                elsif (defined $val_pat) {
-                    $ret->{$_} = $data->{$_} if $data->{$_} =~ m/$val_pat/;
-                }
-            }
-            elsif (defined $key_pat and m/$key_pat/) {
-                # only key pat defined
+            if (
+                # only key_pat
+                (defined $key_pat and not defined $val_pat and m/$key_pat/)
+                # otherwise data must be defined scalar
+                or (not ref $data->{$_} and defined $data->{$_}
+                    and (not defined $key_pat or m/$key_pat/)
+                    and (not defined $val_pat or $data->{$_} =~ m/$val_pat/)
+                )
+              ) {
                 $ret->{$_} = $data->{$_};
             }
             elsif (ref $data->{$_} ~~ [qw/ARRAY HASH/]) {
