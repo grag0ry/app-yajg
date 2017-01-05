@@ -113,33 +113,61 @@ sub select_by_path {
     return undef unless ref $data ~~ [qw/HASH ARRAY/];
 
     my $current = shift;
-    # grep lambda for keys
-    my $grep = $current->{'type'} eq 'REGEXP'
-      ? sub { shift =~ m/$current->{'val'}/ }
-      : sub { shift eq $current->{'val'} };
+    my $type    = $current->{'type'};
+    my $val     = $current->{'val'};
     if (ref $data eq 'HASH') {
-        return if $current->{'type'} eq 'SLICE';
-        my %selected = ();
-        for (grep { $grep->($_) } keys %$data) {
-            my $selected = select_by_path($data->{$_}, @_);
-            $selected{$_} = $selected if defined $selected;
+        given ($type) {
+            when ([qw/HASH UNKNOWN/]) {
+                return undef unless exists $data->{$val};
+                my $selected = select_by_path($data->{$val}, @_);
+                return undef if @_ and not defined $selected;
+                return { $val => $selected };
+            }
+            when ('REGEXP') {
+                my %selected = ();
+                for (grep {m/$val/} keys %$data) {
+                    my $selected = select_by_path($data->{$_}, @_);
+                    next if @_ and not defined $selected;
+                    $selected{$_} = $selected;
+                }
+                return %selected ? \%selected : undef;
+            }
+            default { return undef }
         }
-        return %selected ? \%selected : undef;
     }
     elsif (ref $data eq 'ARRAY') {
-        return if $current->{'type'} eq 'HASH';
-        my @selected;
-        for (
-            $current->{'type'} eq 'SLICE'
-            ? (@$data[@{ $current->{'val'} }])
-            : (map { $data->[$_] } grep { $grep->($_) } keys @$data)
-          ) {
-            my $selected = select_by_path($_, @_);
-            push @selected, $selected if defined $selected;
+        given ($type) {
+            when ('SLICE') {
+                my @slice = @$data[@$val];
+                return undef unless @slice;
+                my @selected;
+                for (@slice) {
+                    my $selected = select_by_path($_, @_);
+                    next if @_ and not defined $selected;
+                    push @selected, $selected;
+                }
+                return @selected ? \@selected : undef;
+            }
+            when ('REGEXP') {
+                my @selected;
+                for (grep {m/$val/} keys @$data) {
+                    my $selected = select_by_path($data->[$_], @_);
+                    next if @_ and not defined $selected;
+                    push @selected, $selected;
+                }
+                return @selected ? \@selected : undef;
+            }
+            when ('UNKNOWN') {
+                return undef unless $val =~ m/^[+-]?[0-9]++$/;
+                return undef unless exists $data->[$val];
+                my $selected = select_by_path($data->[$val], @_);
+                return undef if @_ and not defined $selected;
+                return [$selected];
+            }
+            default { return undef }
         }
-        return @selected ? \@selected : undef;
     }
-    return;
+    return undef;
 }
 
 sub filter {
