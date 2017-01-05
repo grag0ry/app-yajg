@@ -10,3 +10,4 @@ t/01-size.t
 t/02-parse_select.t
 t/03-select_by_path.t
 t/04-filter.t
+t/05-modify_data.t
