@@ -70,6 +70,23 @@ version  if $options->{'version'};
 usage(0) if $options->{'help'};
 usage(2) if -t STDIN and not @ARGV;
 
+my @hooks;
+# To prevent bug with max_depth and boolean types for json output
+if ($options->{'output'} eq 'json' and $options->{'max-depth'}) {
+    push @hooks, {
+        condition => sub {
+            defined $_[0]
+              and ref $_[0]
+              and $_[0]->isa('Types::Serialiser::BooleanBase')
+        },
+        cb => sub {
+            $_[0] = $_[0]
+              ? \(my $t = 1)
+              : \(my $f = 0)
+        },
+    };
+}
+
 $options->{'filename'} = 1 if @ARGV > 1;
 
 my $files = @ARGV || 1;
@@ -81,16 +98,7 @@ while (defined(my $data = App::yajg::read_next_json_file)) {
     $data //= $ref eq 'HASH' ? {} : [];
     $data = App::yajg::filter($data, $patterns{'key-pattern'}, $patterns{'value-pattern'});
 
-    App::yajg::modify_data($data, [
-        {
-            condition => sub { ref $_[0] eq 'JSON::PP::Boolean' },
-            cb        => sub {
-                my $x = 1;
-                my $y = 0;
-                $_[0] = $_[0] ? \$x : \$y;
-            },
-        },
-    ]);
+    App::yajg::modify_data($data, \@hooks);
 
     $files--;
     $success ||= App::yajg::size($data);
