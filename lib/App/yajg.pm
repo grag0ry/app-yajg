@@ -236,21 +236,29 @@ sub filter {
 sub modify_data {
     return if @_ == 1;
 
-    my $r = 0;
-    $r = pop if @_ == 3;
+    my $r       = 0;
+    my $visited = {};
+    if (@_ > 2) {
+        $r       = pop;
+        $visited = pop;
+    }
+    my $hooks = pop;
+    return unless size $hooks;
+
     if (++$r > MAX_RECURSION) {
         warn "Too deep modification\n";
         return;
     }
 
-    my $hooks = pop;
-    return unless size $hooks;
-
     if (ref $_[0] eq 'HASH') {
-        modify_data($_, $hooks, $r) for values %{ $_[0] };
+        return if $visited->{ $_[0] };
+        modify_data($_, $hooks, $visited, $r) for values %{ $_[0] };
+        $visited->{ $_[0] } = 1;
     }
     elsif (ref $_[0] eq 'ARRAY') {
-        modify_data($_, $hooks, $r) for @{ $_[0] };
+        return if $visited->{ $_[0] };
+        modify_data($_, $hooks, $visited, $r) for @{ $_[0] };
+        $visited->{ $_[0] } = 1;
     }
     else {
         $_->{'cb'}->($_[0]) for grep { $_->{'condition'}->($_[0]) } @$hooks;

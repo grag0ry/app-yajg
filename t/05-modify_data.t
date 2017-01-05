@@ -16,6 +16,7 @@ my $data = {
     },
     e => undef,
 };
+push @{ $data->{'a'} }, $data->{'b'};
 
 my $hooks = [
     {
@@ -32,6 +33,7 @@ my $expected = {
     },
     e => 'test',
 };
+push @{ $expected->{'a'} }, $expected->{'b'};
 
 App::yajg::modify_data($data, $hooks);
 is_deeply $data, $expected, 'Modifies correctly';
