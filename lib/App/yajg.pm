@@ -335,7 +335,7 @@ B<App::yajg> - yet another json grep.
 
 =head1 SYNOPSIS
 
-B<yajg> [B<-chimq>]
+B<yajg> [B<-chimqz>]
 [B<-p> F<key_pattern>] [B<-P> F<value_pattern>] [B<-s> F<select_path>]
 [B<-o> F<output_format>] [B<-d> F<depth>]
 [F<files>]
@@ -363,6 +363,10 @@ B<WARNING> can change number type to string.
 =item B<-i, --ignore-case>
 
 Ignore case distinctions in both the L</-p, --key-pattern> and the L</-P, --value-pattern> options.
+
+=item B<-z, --substring>
+
+Interpret pattern given in the L</-p, --key-pattern> or the L</-P, --value-pattern> options as the substring (calls perl C<quotemeta> for pattern).
 
 =item B<-s, --select>
 

@@ -37,6 +37,7 @@ my @options = qw(
   output|o:s
   quiet|q!
   select|s:s
+  substring|z!
   value-pattern|P:s
   version
 );
@@ -57,7 +58,8 @@ my %patterns;
 for (grep { $options->{$_} } qw/key-pattern value-pattern/) {
     local $SIG{__DIE__} = \&App::yajg::die_without_line;
     my $pat = $options->{$_};
-    $pat = '(?i)' . $pat if $options->{'ignore-case'};
+    $pat = quotemeta($pat) if $options->{'substring'};
+    $pat = '(?i)' . $pat   if $options->{'ignore-case'};
     $patterns{$_} = eval {qr/$pat/};
     die "Bad option $_: $@" if $@;
 }
