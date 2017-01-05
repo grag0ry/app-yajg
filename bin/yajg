@@ -30,21 +30,23 @@ my @options = qw(
   color|c!
   filename!
   help|h!
-  key_pattern|p:s
-  max_depth|d:i
+  ignore-case|i!
+  key-pattern|p:s
+  max-depth|d:i
   minimal|m!
   output|o:s
   quiet|q!
   select|s:s
-  value_pattern|P:s
+  substring|z!
+  value-pattern|P:s
   version
 );
 
 my $options = {
-    color     => -t STDOUT,
-    output    => $App::yajg::CAN{'ddp'} ? 'ddp' : 'json',
-    filename  => 0,
-    max_depth => 0,
+    color       => -t STDOUT,
+    filename    => 0,
+    'max-depth' => 0,
+    output      => $App::yajg::CAN{'ddp'} ? 'ddp' : 'json',
 };
 
 GetOptions($options, @options) or usage(2);
@@ -53,13 +55,16 @@ App::yajg::validate_output($options->{'output'});
 my @select_path = App::yajg::parse_select($options->{'select'});
 
 my %patterns;
-for (grep { $options->{$_} } qw/key_pattern value_pattern/) {
+for (grep { $options->{$_} } qw/key-pattern value-pattern/) {
     local $SIG{__DIE__} = \&App::yajg::die_without_line;
-    $patterns{$_} = eval {qr/$options->{$_}/};
+    my $pat = $options->{$_};
+    $pat = quotemeta($pat) if $options->{'substring'};
+    $pat = '(?i)' . $pat   if $options->{'ignore-case'};
+    $patterns{$_} = eval {qr/$pat/};
     die "Bad option $_: $@" if $@;
 }
 
-$options->{'max_depth'} = 0 if $options->{'max_depth'} < 0;
+$options->{'max-depth'} = 0 if $options->{'max-depth'} < 0;
 
 version  if $options->{'version'};
 usage(0) if $options->{'help'};
@@ -74,7 +79,7 @@ while (defined(my $data = App::yajg::read_next_json_file)) {
     my $ref = ref $data;
     $data = App::yajg::select_by_path($data, @select_path);
     $data //= $ref eq 'HASH' ? {} : [];
-    $data = App::yajg::filter($data, $patterns{'key_pattern'}, $patterns{'value_pattern'});
+    $data = App::yajg::filter($data, $patterns{'key-pattern'}, $patterns{'value-pattern'});
 
     $files--;
     $success ||= App::yajg::size($data);
@@ -84,7 +89,7 @@ while (defined(my $data = App::yajg::read_next_json_file)) {
     say $ARGV . ':' if $options->{'filename'};
     $App::yajg::OUT{ $options->{'output'} }->($data, {
             color     => $options->{'color'},
-            max_depth => $options->{'max_depth'},
+            max_depth => $options->{'max-depth'},
             minimal   => $options->{'minimal'},
     });
 }

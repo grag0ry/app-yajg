@@ -11,11 +11,12 @@ WriteMakefile(
     VERSION_FROM => 'lib/App/yajg.pm',
     EXE_FILES    => ['bin/yajg'],
     PREREQ_PM    => {
-        'JSON::XS'     => 0,
-        'Getopt::Long' => 0,
-        'Pod::Usage'   => 0,
-        'Pod::Find'    => 0,
         'Data::Dumper' => 0,
+        'Getopt::Long' => 0,
+        'JSON::XS'     => 0,
+        'Pod::Find'    => 0,
+        'Pod::Usage'   => 0,
+        'Test::More'   => 0,
     },
     META_MERGE => {
         resources => {

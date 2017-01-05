@@ -1,4 +1,5 @@
 bin/yajg
+Changes
 lib/App/yajg.pm
 LICENSE
 Makefile.PL

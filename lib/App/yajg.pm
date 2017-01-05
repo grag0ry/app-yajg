@@ -9,7 +9,7 @@ use utf8;
 use Data::Dumper;
 use JSON::XS qw();
 
-our $VERSION = '0.14';
+our $VERSION = '0.15';
 
 our %CAN;
 
@@ -335,7 +335,7 @@ B<App::yajg> - yet another json grep.
 
 =head1 SYNOPSIS
 
-B<yajg> [B<-chmq>]
+B<yajg> [B<-chimqz>]
 [B<-p> F<key_pattern>] [B<-P> F<value_pattern>] [B<-s> F<select_path>]
 [B<-o> F<output_format>] [B<-d> F<depth>]
 [F<files>]
@@ -350,15 +350,23 @@ Simple grep and pretty output for json in each files or standard input.
 
 =over 4
 
-=item B<-p, --key_pattern>
+=item B<-p, --key-pattern>
 
 Perl regexp pattern for matching hash keys.
 
-=item B<-P, --value_pattern>
+=item B<-P, --value-pattern>
 
 Perl regexp pattern for matching array or hash values.
 
 B<WARNING> can change number type to string.
+
+=item B<-i, --ignore-case>
+
+Ignore case distinctions in both the L</-p, --key-pattern> and the L</-P, --value-pattern> options.
+
+=item B<-z, --substring>
+
+Interpret pattern given in the L</-p, --key-pattern> or the L</-P, --value-pattern> options as the substring (calls perl C<quotemeta> for pattern).
 
 =item B<-s, --select>
 
@@ -366,7 +374,7 @@ Select the element at the structure for grep by the given path. For example:
 
  yajg -s {rows}.[0,1,2]./id|title/
 
-If there are no L<-p|/-p, --key_pattern> or L<-P|/-P, --value_pattern> options
+If there are no L</-p, --key-pattern> or L</-P, --value-pattern> options
 provided, the B<yajg> will dump the full structure by the path. The path must
 be dot-separated (C<.>) string which can contains the following elements:
 
@@ -433,7 +441,7 @@ to install the L<highlight|http://www.andre-simon.de/> program.
 Print or hide filenames. By default print filenames if there are more than one
 files.
 
-=item B<-d, --max_depth>
+=item B<-d, --max-depth>
 
 How deep to traverse the data (0 for all)
 
