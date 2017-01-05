@@ -195,22 +195,15 @@ sub filter {
     if (ref $data eq 'HASH') {
         $ret = {};
         for (keys %$data) {
-            if (not ref $data->{$_} and defined $data->{$_}) {
-                # key and value grep
-                if (defined $key_pat and defined $val_pat) {
-                    $ret->{$_} = $data->{$_} if m/$key_pat/ and $data->{$_} =~ m/$val_pat/;
-                }
-                # key only
-                elsif (defined $key_pat) {
-                    $ret->{$_} = $data->{$_} if m/$key_pat/;
-                }
-                # value only
-                elsif (defined $val_pat) {
-                    $ret->{$_} = $data->{$_} if $data->{$_} =~ m/$val_pat/;
-                }
-            }
-            elsif (defined $key_pat and m/$key_pat/) {
-                # only key pat defined
+            if (
+                # only key_pat
+                (defined $key_pat and not defined $val_pat and m/$key_pat/)
+                # otherwise data must be defined scalar
+                or (not ref $data->{$_} and defined $data->{$_}
+                    and (not defined $key_pat or m/$key_pat/)
+                    and (not defined $val_pat or $data->{$_} =~ m/$val_pat/)
+                )
+              ) {
                 $ret->{$_} = $data->{$_};
             }
             elsif (ref $data->{$_} ~~ [qw/ARRAY HASH/]) {
