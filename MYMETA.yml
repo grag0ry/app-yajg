@@ -27,4 +27,4 @@ requires:
 resources:
   license: http://dev.perl.org/licenses/
   repository: https://bitbucket.org/gragory/app-yajg
-version: '0.14'
+version: '0.15'
