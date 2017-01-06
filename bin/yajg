@@ -30,6 +30,7 @@ my @options = qw(
   color|c!
   filename!
   help|h!
+  exec|e:s@
   ignore-case|i!
   key-pattern|p:s
   max-depth|d:i
@@ -38,6 +39,7 @@ my @options = qw(
   quiet|q!
   select|s:s
   substring|z!
+  url-parse|u!
   value-pattern|P:s
   version
 );
@@ -52,7 +54,9 @@ my $options = {
 GetOptions($options, @options) or usage(2);
 
 App::yajg::validate_output($options->{'output'});
-my @select_path = App::yajg::parse_select($options->{'select'});
+my @select_path = App::yajg::parse_select($options->{'select'}, {
+        ignore_case => $options->{'ignore-case'},
+});
 
 my %patterns;
 for (grep { $options->{$_} } qw/key-pattern value-pattern/) {
@@ -70,6 +74,49 @@ version  if $options->{'version'};
 usage(0) if $options->{'help'};
 usage(2) if -t STDIN and not @ARGV;
 
+my @hooks;
+# To prevent bug with max_depth and boolean types for json output
+if ($options->{'output'} eq 'json' and $options->{'max-depth'}) {
+    push @hooks, sub {
+        return unless defined $_[0]
+          and ref $_[0]
+          and $_[0]->isa('Types::Serialiser::BooleanBase');
+        $_[0] = $_[0]
+          ? \(my $t = 1)
+          : \(my $f = 0)
+    };
+}
+
+if ($options->{'url-parse'}) {
+    if (not $App::yajg::CAN{'uri_split'}) {
+        warn "Can't require URI::Split: $App::yajg::CAN{'_error'}->{'uri_split'}";
+        warn "Will fallback to the hardcoded regexp from URI::Split which can be outdated\n";
+    }
+    push @hooks, sub {
+        return unless defined $_[0] and not ref $_[0];
+        my %uri;
+        @uri{qw/scheme host path query fragment/} = App::yajg::uri_split($_[0]);
+        return unless defined $uri{'host'};
+        $uri{'uri'}   = $_[0];
+        $uri{'path'}  = [split '/' => $uri{'path'} =~ s,^/,,r];
+        $uri{'query'} = { ($uri{'query'} // '') =~ m/([^=&]++)(?:=([^&]++))?(?:&|$)/g };
+        for (grep {defined} values %{ $uri{'query'} }) {
+            tr/\+/ /;
+            s/\%([a-f\d]{2})/pack("C",hex($1))/ieg;
+        }
+        $_[0] = \%uri;
+    };
+}
+
+for my $code (@{ $options->{'exec'} || [] }) {
+    push @hooks, sub {
+        local $_ = $_[0];
+        { no strict; no warnings; eval $code; }
+        warn "$@\n" if $@;
+        $_[0] = $_;
+    };
+}
+
 $options->{'filename'} = 1 if @ARGV > 1;
 
 my $files = @ARGV || 1;
@@ -80,6 +127,8 @@ while (defined(my $data = App::yajg::read_next_json_file)) {
     $data = App::yajg::select_by_path($data, @select_path);
     $data //= $ref eq 'HASH' ? {} : [];
     $data = App::yajg::filter($data, $patterns{'key-pattern'}, $patterns{'value-pattern'});
+
+    App::yajg::modify_data($data, \@hooks);
 
     $files--;
     $success ||= App::yajg::size($data);

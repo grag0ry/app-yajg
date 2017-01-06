@@ -19,6 +19,9 @@ For the pretty output type 'ddp' you need to install the Data::Printer
 For colored 'json' and 'perl' output types you need to install the highlight
 <http://www.andre-simon.de/>
 
+For better usage of "--url-parse" option requires URI::Split
+<https://metacpan.org/pod/URI::Split>
+
 Installation
 ------------
 

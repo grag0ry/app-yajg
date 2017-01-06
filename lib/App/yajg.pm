@@ -9,7 +9,7 @@ use utf8;
 use Data::Dumper;
 use JSON::XS qw();
 
-our $VERSION = '0.15';
+our $VERSION = '0.16';
 
 our %CAN;
 
@@ -21,7 +21,11 @@ BEGIN {
     # $CAN{'highlight'}->{'error'} = $@;
     $CAN{'ddp'} = eval { require Data::Printer };
     $CAN{'_error'}->{'ddp'} = $@;
+    $CAN{'uri_split'} = eval { require URI::Split };
+    $CAN{'_error'}->{'uri_split'} = $@;
 }
+
+sub MAX_RECURSION () {300}
 
 {
     my $inc = caller() ? $INC{ __PACKAGE__ =~ s/::/\//r . '.pm' } : undef;
@@ -50,8 +54,9 @@ sub read_next_json_file () {
     return;
 }
 
-sub parse_select ($) {
+sub parse_select ($;$) {
     my $select = shift // return;
+    my $args   = shift // {};
     my @select_path;
     # split by '.' exept '\.'
     for (split /(?<!\\)\.+/ => $select) {
@@ -61,11 +66,15 @@ sub parse_select ($) {
         # {....}
         if (s/^\{(.*)\}$/$1/) {
             $type = 'HASH';
+            if ($args->{'ignore_case'}) {
+                $type = 'HASH_IC';
+                $_    = lc($_);
+            }
         }
         # [....]
         elsif (s/^\[(.*)\]$/$1/) {
             $type = 'SLICE';
-            s/^\s*|\s*$//g;    # trim
+            s/^\s*|\s*$//g;
             # '2, 3, -2' -> [2, 3, 4]
             my $list = [];
             my $err;
@@ -87,7 +96,9 @@ sub parse_select ($) {
         elsif (s/^\/(.*)\/$/$1/) {
             $type = 'REGEXP';
             local $SIG{__DIE__} = \&die_without_line;
-            eval { $_ = qr/$_/ } or die "Failed to parse select: $@";
+            my $pat = $_;
+            $pat = '(?i)' . $pat if $args->{'ignore_case'};
+            eval { $_ = qr/$pat/ } or die "Failed to parse select: $@";
         }
         else {
             $type = 'UNKNOWN';
@@ -95,6 +106,10 @@ sub parse_select ($) {
             s/^\\(\/)|\\(\/)$/$1$2/g;    # \/...\/ -> /.../
             s/^\\(\{)|\\(\})$/$1$2/g;    # \{...\} -> {...}
             s/^\\(\[)|\\(\])$/$1$2/g;    # \[...\] -> [...]
+            if ($args->{'ignore_case'}) {
+                $type = 'UNKNOWN_IC';
+                $_    = lc($_);
+            }
         }
         push @select_path, {
             type => $type,
@@ -122,6 +137,15 @@ sub select_by_path {
                 my $selected = select_by_path($data->{$val}, @_);
                 return undef if @_ and not defined $selected;
                 return { $val => $selected };
+            }
+            when ([qw/HASH_IC UNKNOWN_IC/]) {
+                my %selected = ();
+                for (grep { lc($_) eq $val } keys %$data) {
+                    my $selected = select_by_path($data->{$_}, @_);
+                    next if @_ and not defined $selected;
+                    $selected{$_} = $selected;
+                }
+                return %selected ? \%selected : undef;
             }
             when ('REGEXP') {
                 my %selected = ();
@@ -157,7 +181,7 @@ sub select_by_path {
                 }
                 return @selected ? \@selected : undef;
             }
-            when ('UNKNOWN') {
+            when ([qw/UNKNOWN UNKNOWN_IC/]) {
                 return undef unless $val =~ m/^[+-]?[0-9]++$/;
                 return undef unless exists $data->[$val];
                 my $selected = select_by_path($data->[$val], @_);
@@ -178,7 +202,7 @@ sub filter {
 
     # Deep recursion protection
     $r //= 0;
-    if (++$r > 300) {
+    if (++$r > MAX_RECURSION) {
         warn "Too deep filtering\n";
         return $data;
     }
@@ -229,6 +253,45 @@ sub filter {
     }
 
     return $visited->{$data} = $ret;
+}
+
+sub modify_data {
+    return if @_ == 1;
+
+    my $r       = 0;
+    my $visited = {};
+    if (@_ > 2) {
+        $r       = pop;
+        $visited = pop;
+    }
+    my $hooks = pop;
+    return unless size $hooks;
+
+    if (++$r > MAX_RECURSION) {
+        warn "Too deep modification\n";
+        return;
+    }
+
+    if (ref $_[0] eq 'HASH') {
+        return if $visited->{ $_[0] };
+        modify_data($_, $hooks, $visited, $r) for values %{ $_[0] };
+        $visited->{ $_[0] } = 1;
+    }
+    elsif (ref $_[0] eq 'ARRAY') {
+        return if $visited->{ $_[0] };
+        modify_data($_, $hooks, $visited, $r) for @{ $_[0] };
+        $visited->{ $_[0] } = 1;
+    }
+    else {
+        $_->($_[0]) for @$hooks;
+    }
+}
+
+sub uri_split ($) {
+    return $CAN{'uri_split'}
+      ? URI::Split::uri_split($_[0])
+      # fallback (regexp from URI::Split)
+      : $_[0] =~ m,(?:([^:/?#]+):)?(?://([^/?#]*))?([^?#]*)(?:\?([^#]*))?(?:#(.*))?,
 }
 
 sub highlight ($$) {
@@ -317,9 +380,9 @@ our %OUT = (
 
 sub validate_output ($) {
     my $output = shift;
-    die 'output must be one of ' . join(', ' => map {"'$_'"} sort keys %OUT) . "\n"
+    die 'Output must be one of ' . join(', ' => map {"'$_'"} sort keys %OUT) . "\n"
       unless $OUT{$output};
-    die "can't require Data::Printer : $CAN{'_error'}->{'ddp'}\n"
+    die "Can't require Data::Printer : $CAN{'_error'}->{'ddp'}\n"
       if not $CAN{'ddp'} and $output eq 'ddp';
 }
 
@@ -335,9 +398,10 @@ B<App::yajg> - yet another json grep.
 
 =head1 SYNOPSIS
 
-B<yajg> [B<-chimqz>]
+B<yajg> [B<-chimquz>]
 [B<-p> F<key_pattern>] [B<-P> F<value_pattern>] [B<-s> F<select_path>]
 [B<-o> F<output_format>] [B<-d> F<depth>]
+[B<-e> F<code>]
 [F<files>]
 
 =head1 DESCRIPTION
@@ -360,13 +424,11 @@ Perl regexp pattern for matching array or hash values.
 
 B<WARNING> can change number type to string.
 
-=item B<-i, --ignore-case>
-
-Ignore case distinctions in both the L</-p, --key-pattern> and the L</-P, --value-pattern> options.
-
 =item B<-z, --substring>
 
-Interpret pattern given in the L</-p, --key-pattern> or the L</-P, --value-pattern> options as the substring (calls perl C<quotemeta> for pattern).
+Interpret pattern given in the L</-p, --key-pattern> or the L</-P,
+--value-pattern> options as the substring (calls perl C<quotemeta> for
+pattern).
 
 =item B<-s, --select>
 
@@ -407,6 +469,11 @@ elements by key or index (depends on data)
 If you want to path dot as the element symbol - you must escape it with C<\>.
 For example: {data\.s}./^rt\.*/ means to select element by key C<data.s> and
 then all elements which keys matches regexp C<m/^rt.*/>
+
+=item B<-i, --ignore-case>
+
+Ignore case distinctions in the L</-p, --key-pattern>, the L</-P,
+--value-pattern> and L</-s, --select> options.
 
 =back
 
@@ -453,11 +520,22 @@ Minimize output. Supported only by B<json> and B<perl> output types.
 
 Quiet; do not write anything to standard output.
 
+=item B<-u, --url-parse>
+
+Try to parse urls. For better usage requires L<URI::Split>. Will be called
+after selection and filtering.
+
 =back
 
 =head2 Miscellaneous
 
 =over 4
+
+=item B<-e, --exec>
+
+Evaluate perl code on every item wich is niether hash nor array ref. Will be
+called after selection and filtering. The item data that has been written is in
+C<$_> and whatever is in there is written out afterwards.
 
 =item B<-h, --help>
 
@@ -697,6 +775,17 @@ Regexp example:
          numbers   { ... },
          words     [ ... ]
      }
+ }
+
+=head2 exec
+
+ $ echo '[1,2,3]' | yajg -e '$_+=1' -m
+ [2,3,4]
+
+ $ echo '{"a":1,"b":2}' | yajg -e '$_+=1' -e '$_*=2'
+ {
+    "a" : 4,
+    "b" : 6
  }
 
 =head1 SEE ALSO
