@@ -21,6 +21,8 @@ BEGIN {
     # $CAN{'highlight'}->{'error'} = $@;
     $CAN{'ddp'} = eval { require Data::Printer };
     $CAN{'_error'}->{'ddp'} = $@;
+    $CAN{'uri_split'} = eval { require URI::Split };
+    $CAN{'_error'}->{'uri_split'} = $@;
 }
 
 sub MAX_RECURSION () {300}
@@ -265,6 +267,13 @@ sub modify_data {
     }
 }
 
+sub uri_split ($) {
+    return $CAN{'uri_split'}
+      ? URI::Split::uri_split($_[0])
+      # fallback (regexp from URI::Split)
+      : $_[0] =~ m,(?:([^:/?#]+):)?(?://([^/?#]*))?([^?#]*)(?:\?([^#]*))?(?:#(.*))?,
+}
+
 sub highlight ($$) {
     my ($string, $lang) = @_;
 
@@ -351,9 +360,9 @@ our %OUT = (
 
 sub validate_output ($) {
     my $output = shift;
-    die 'output must be one of ' . join(', ' => map {"'$_'"} sort keys %OUT) . "\n"
+    die 'Output must be one of ' . join(', ' => map {"'$_'"} sort keys %OUT) . "\n"
       unless $OUT{$output};
-    die "can't require Data::Printer : $CAN{'_error'}->{'ddp'}\n"
+    die "Can't require Data::Printer : $CAN{'_error'}->{'ddp'}\n"
       if not $CAN{'ddp'} and $output eq 'ddp';
 }
 
@@ -369,7 +378,7 @@ B<App::yajg> - yet another json grep.
 
 =head1 SYNOPSIS
 
-B<yajg> [B<-chimqz>]
+B<yajg> [B<-chimquz>]
 [B<-p> F<key_pattern>] [B<-P> F<value_pattern>] [B<-s> F<select_path>]
 [B<-o> F<output_format>] [B<-d> F<depth>]
 [F<files>]
@@ -486,6 +495,10 @@ Minimize output. Supported only by B<json> and B<perl> output types.
 =item B<-q, --quiet>
 
 Quiet; do not write anything to standard output.
+
+=item B<-u, --url-parse>
+
+Try to parse urls. For better usage requires L<URI::Split>
 
 =back
 

@@ -38,6 +38,7 @@ my @options = qw(
   quiet|q!
   select|s:s
   substring|z!
+  url-parse|u!
   value-pattern|P:s
   version
 );
@@ -80,6 +81,27 @@ if ($options->{'output'} eq 'json' and $options->{'max-depth'}) {
         $_[0] = $_[0]
           ? \(my $t = 1)
           : \(my $f = 0)
+    };
+}
+
+if ($options->{'url-parse'}) {
+    if (not $App::yajg::CAN{'uri_split'}) {
+        warn "Can't require URI::Split: $App::yajg::CAN{'_error'}->{'uri_split'}\n";
+        warn "Will fallback to the hardcoded regexp from URI::Split which can be outdated\n";
+    }
+    push @hooks, sub {
+        return unless defined $_[0] and not ref $_[0];
+        my %uri;
+        @uri{qw/scheme host path query fragment/} = App::yajg::uri_split($_[0]);
+        return unless defined $uri{'host'};
+        $uri{'uri'}   = $_[0];
+        $uri{'path'}  = [split '/' => $uri{'path'} =~ s,^/,,r];
+        $uri{'query'} = { ($uri{'query'} // '') =~ m/([^=&]++)(?:=([^&]++))?(?:&|$)/g };
+        for (grep {defined} values %{ $uri{'query'} }) {
+            tr/\+/ /;
+            s/\%([a-f\d]{2})/pack("C",hex($1))/ieg;
+        }
+        $_[0] = \%uri;
     };
 }
 
