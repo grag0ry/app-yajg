@@ -99,5 +99,36 @@ subtest 'bad regexp' => sub {
     }
 };
 
+subtest 'ignore case' => sub {
+    my %elements_ic = (
+        'HASH_IC' => {
+            '{abc}' => 'abc',
+            '{aBc}' => 'abc',
+            '{ABC}' => 'abc',
+        },
+        'REGEXP' => {
+            '/a/b(c)/' => qr/(?i)a\/b(c)/u,
+            '/\./'     => qr/(?i)./u,
+            '/0/'      => qr/(?i)0/u,
+        },
+        'UNKNOWN_IC' => {
+            'abc' => 'abc',
+            'aBc' => 'abc',
+            'ABC' => 'abc',
+        },
+    );
+    for my $type (sort keys %elements_ic) {
+        for (sort keys %{ $elements_ic{$type} }) {
+            my @parsed = App::yajg::parse_select($_, { ignore_case => 1 });
+            is scalar @parsed, 1, "'$_' parsed only one element";
+            is $parsed[0]->{'type'}, $type, "'$_' has type '$type'";
+            my $got      = $parsed[0]->{'val'};
+            my $expected = $elements_ic{$type}->{$_};
+            is_deeply $got, $expected, "'$_' got is what has been expected";
+        }
+    }
+    done_testing();
+};
+
 done_testing();
 

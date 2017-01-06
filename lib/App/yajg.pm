@@ -54,8 +54,9 @@ sub read_next_json_file () {
     return;
 }
 
-sub parse_select ($) {
+sub parse_select ($;$) {
     my $select = shift // return;
+    my $args   = shift // {};
     my @select_path;
     # split by '.' exept '\.'
     for (split /(?<!\\)\.+/ => $select) {
@@ -65,11 +66,15 @@ sub parse_select ($) {
         # {....}
         if (s/^\{(.*)\}$/$1/) {
             $type = 'HASH';
+            if ($args->{'ignore_case'}) {
+                $type = 'HASH_IC';
+                $_    = lc($_);
+            }
         }
         # [....]
         elsif (s/^\[(.*)\]$/$1/) {
             $type = 'SLICE';
-            s/^\s*|\s*$//g;    # trim
+            s/^\s*|\s*$//g;
             # '2, 3, -2' -> [2, 3, 4]
             my $list = [];
             my $err;
@@ -91,7 +96,9 @@ sub parse_select ($) {
         elsif (s/^\/(.*)\/$/$1/) {
             $type = 'REGEXP';
             local $SIG{__DIE__} = \&die_without_line;
-            eval { $_ = qr/$_/ } or die "Failed to parse select: $@";
+            my $pat = $_;
+            $pat = '(?i)' . $pat if $args->{'ignore_case'};
+            eval { $_ = qr/$pat/ } or die "Failed to parse select: $@";
         }
         else {
             $type = 'UNKNOWN';
@@ -99,6 +106,10 @@ sub parse_select ($) {
             s/^\\(\/)|\\(\/)$/$1$2/g;    # \/...\/ -> /.../
             s/^\\(\{)|\\(\})$/$1$2/g;    # \{...\} -> {...}
             s/^\\(\[)|\\(\])$/$1$2/g;    # \[...\] -> [...]
+            if ($args->{'ignore_case'}) {
+                $type = 'UNKNOWN_IC';
+                $_    = lc($_);
+            }
         }
         push @select_path, {
             type => $type,
@@ -126,6 +137,15 @@ sub select_by_path {
                 my $selected = select_by_path($data->{$val}, @_);
                 return undef if @_ and not defined $selected;
                 return { $val => $selected };
+            }
+            when ([qw/HASH_IC UNKNOWN_IC/]) {
+                my %selected = ();
+                for (grep { lc($_) eq $val } keys %$data) {
+                    my $selected = select_by_path($data->{$_}, @_);
+                    next if @_ and not defined $selected;
+                    $selected{$_} = $selected;
+                }
+                return %selected ? \%selected : undef;
             }
             when ('REGEXP') {
                 my %selected = ();
@@ -161,7 +181,7 @@ sub select_by_path {
                 }
                 return @selected ? \@selected : undef;
             }
-            when ('UNKNOWN') {
+            when ([qw/UNKNOWN UNKNOWN_IC/]) {
                 return undef unless $val =~ m/^[+-]?[0-9]++$/;
                 return undef unless exists $data->[$val];
                 my $selected = select_by_path($data->[$val], @_);
@@ -404,11 +424,6 @@ Perl regexp pattern for matching array or hash values.
 
 B<WARNING> can change number type to string.
 
-=item B<-i, --ignore-case>
-
-Ignore case distinctions in both the L</-p, --key-pattern> and the L</-P,
---value-pattern> options.
-
 =item B<-z, --substring>
 
 Interpret pattern given in the L</-p, --key-pattern> or the L</-P,
@@ -454,6 +469,11 @@ elements by key or index (depends on data)
 If you want to path dot as the element symbol - you must escape it with C<\>.
 For example: {data\.s}./^rt\.*/ means to select element by key C<data.s> and
 then all elements which keys matches regexp C<m/^rt.*/>
+
+=item B<-i, --ignore-case>
+
+Ignore case distinctions in the L</-p, --key-pattern>, the L</-P,
+--value-pattern> and L</-s, --select> options.
 
 =back
 

@@ -54,7 +54,9 @@ my $options = {
 GetOptions($options, @options) or usage(2);
 
 App::yajg::validate_output($options->{'output'});
-my @select_path = App::yajg::parse_select($options->{'select'});
+my @select_path = App::yajg::parse_select($options->{'select'}, {
+        ignore_case => $options->{'ignore-case'},
+});
 
 my %patterns;
 for (grep { $options->{$_} } qw/key-pattern value-pattern/) {

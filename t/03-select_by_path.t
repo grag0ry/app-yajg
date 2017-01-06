@@ -101,6 +101,37 @@ subtest 'one level select in hash' => sub {
     done_testing();
 };
 
+subtest 'one level select in hash with ic' => sub {
+    my $hash = {
+        a => 1,
+        b => [1, 2],
+        A => { a => 1, b => 2 },
+        B => 4,
+    };
+    my $copy = {%$hash};
+    for my $key (qw/a b/, 'not in hash') {
+        my @select = ({
+                type => 'HASH_IC',
+                val  => $key,
+        });
+        my $expected = { map { $_ => $hash->{$_} } grep { $key eq lc $_ } keys %$hash };
+        $expected = undef unless %$expected;
+        is_deeply(
+            App::yajg::select_by_path($hash, @select),
+            $expected,
+            'Type HASH_IC'
+        );
+        $_->{'type'} = 'UNKNOWN_IC' for @select;
+        is_deeply(
+            App::yajg::select_by_path($hash, @select),
+            $expected,
+            'Type UNKNOWN_IC'
+        );
+    }
+    is_deeply $hash, $copy, 'Hash has not been modified after all';
+    done_testing();
+};
+
 subtest 'one level select in array' => sub {
     my $array = [
         1,
@@ -155,6 +186,12 @@ subtest 'one level select in array' => sub {
             App::yajg::select_by_path($array, @select),
             exists $array->[$_] ? [$array->[$_]] : undef,
             'Type UNKNOWN'
+        );
+        $_->{'type'} = 'UNKNOWN_IC' for @select;
+        is_deeply(
+            App::yajg::select_by_path($array, @select),
+            exists $array->[$_] ? [$array->[$_]] : undef,
+            'Type UNKNOWN_IC'
         );
     }
     is_deeply $array, $copy, 'Array has not been modified after all';
