@@ -405,11 +405,14 @@ B<WARNING> can change number type to string.
 
 =item B<-i, --ignore-case>
 
-Ignore case distinctions in both the L</-p, --key-pattern> and the L</-P, --value-pattern> options.
+Ignore case distinctions in both the L</-p, --key-pattern> and the L</-P,
+--value-pattern> options.
 
 =item B<-z, --substring>
 
-Interpret pattern given in the L</-p, --key-pattern> or the L</-P, --value-pattern> options as the substring (calls perl C<quotemeta> for pattern).
+Interpret pattern given in the L</-p, --key-pattern> or the L</-P,
+--value-pattern> options as the substring (calls perl C<quotemeta> for
+pattern).
 
 =item B<-s, --select>
 
@@ -498,7 +501,8 @@ Quiet; do not write anything to standard output.
 
 =item B<-u, --url-parse>
 
-Try to parse urls. For better usage requires L<URI::Split>
+Try to parse urls. For better usage requires L<URI::Split>. Will be called
+after selection and filtering.
 
 =back
 
