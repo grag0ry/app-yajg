@@ -30,6 +30,7 @@ my @options = qw(
   color|c!
   filename!
   help|h!
+  exec|e:s@
   ignore-case|i!
   key-pattern|p:s
   max-depth|d:i
@@ -86,7 +87,7 @@ if ($options->{'output'} eq 'json' and $options->{'max-depth'}) {
 
 if ($options->{'url-parse'}) {
     if (not $App::yajg::CAN{'uri_split'}) {
-        warn "Can't require URI::Split: $App::yajg::CAN{'_error'}->{'uri_split'}\n";
+        warn "Can't require URI::Split: $App::yajg::CAN{'_error'}->{'uri_split'}";
         warn "Will fallback to the hardcoded regexp from URI::Split which can be outdated\n";
     }
     push @hooks, sub {
@@ -102,6 +103,15 @@ if ($options->{'url-parse'}) {
             s/\%([a-f\d]{2})/pack("C",hex($1))/ieg;
         }
         $_[0] = \%uri;
+    };
+}
+
+for my $code (@{ $options->{'exec'} || [] }) {
+    push @hooks, sub {
+        local $_ = $_[0];
+        { no strict; no warnings; eval $code; }
+        warn "$@\n" if $@;
+        $_[0] = $_;
     };
 }
 

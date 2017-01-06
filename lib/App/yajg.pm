@@ -381,6 +381,7 @@ B<App::yajg> - yet another json grep.
 B<yajg> [B<-chimquz>]
 [B<-p> F<key_pattern>] [B<-P> F<value_pattern>] [B<-s> F<select_path>]
 [B<-o> F<output_format>] [B<-d> F<depth>]
+[B<-e> F<code>]
 [F<files>]
 
 =head1 DESCRIPTION
@@ -509,6 +510,12 @@ after selection and filtering.
 =head2 Miscellaneous
 
 =over 4
+
+=item B<-e, --exec>
+
+Evaluate perl code on every item wich is niether hash nor array ref. Will be
+called after selection and filtering. The item data that has been written is in
+C<$_> and whatever is in there is written out afterwards.
 
 =item B<-h, --help>
 
@@ -748,6 +755,17 @@ Regexp example:
          numbers   { ... },
          words     [ ... ]
      }
+ }
+
+=head2 exec
+
+ $ echo '[1,2,3]' | yajg -e '$_+=1' -m
+ [2,3,4]
+
+ $ echo '[1,2,3]' | yajg -e '$_+=1' -e '$_*=2'
+ {
+    "a" : 4,
+    "b" : 6
  }
 
 =head1 SEE ALSO
