@@ -1,3 +1,6 @@
+0.17 -- Sat, 07 Jan 2017 16:27:30 +0300
+  [BUGFIXES]
+    * Fix utf8 bugs
 0.16 -- Fri, 06 Jan 2017 14:19:19 +0300
   [CHANGES]
     * --url-parse option

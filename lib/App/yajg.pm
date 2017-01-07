@@ -9,7 +9,7 @@ use utf8;
 use Data::Dumper;
 use JSON::XS qw();
 
-our $VERSION = '0.16';
+our $VERSION = '0.17';
 
 our %CAN;
 
@@ -45,7 +45,7 @@ sub read_next_json_file () {
     local $/;
     local $SIG{__WARN__} = \&warn_without_line;
     while (<>) {
-        utf8::encode($_);
+        utf8::encode($_) if utf8::is_utf8($_);
         $_ = eval { JSON::XS::decode_json($_) };
         warn "Failed to parse $ARGV: $@" if $@;
         next unless ref $_;
@@ -305,10 +305,12 @@ sub highlight ($$) {
         warn "highlight failed: $!\n";
         return $string;
     }
+    my $utf8 = utf8::is_utf8($string);
 
     unless ($pid) {
         open(my $hl_in, '|-', 'highlight', '-O', 'ansi', '-S', $lang)
           or die "$!\n";
+        utf8::encode($string) if utf8::is_utf8($string);
         print $hl_in $string;
         close $hl_in;
         exit 0;
@@ -318,6 +320,7 @@ sub highlight ($$) {
     my $highlighted = <$hl_out>;
     close $hl_out;    # may be waitpid($pid, 0); ??
     return $string unless $? == 0;
+    utf8::decode($highlighted) if $utf8 and not utf8::is_utf8($highlighted);
 
     return $highlighted || $string;
 }
@@ -329,6 +332,7 @@ our %OUT = (
             colored   => $args->{'color'},
             max_depth => $args->{'max_depth'},
         );
+        utf8::encode($ddp) if utf8::is_utf8($ddp);
         say $ddp;
     },
     'json' => sub {
@@ -356,24 +360,32 @@ our %OUT = (
         };
         warn($@), return if $@;
         $json = highlight($json, 'js') if $args->{'color'};
+        utf8::encode($json) if utf8::is_utf8($json);
         print $json;
     },
     'perl' => sub {
         my ($data, $args) = @_;
         local $SIG{__WARN__} = \&warn_without_line;
         local $Data::Dumper::Useperl = 1;
+        no warnings 'redefine';
+        local *Data::Dumper::qquote = sub {
+            my $d = shift;
+            utf8::encode $d if utf8::is_utf8($d);
+            return "'$d'";
+        };
         my $perl = eval {
             Data::Dumper->new([$data])
               ->Indent(int not $args->{'minimal'})
               ->Pair($args->{'minimal'} ? '=>' : ' => ')
               ->Terse(1)
               ->Sortkeys(int not $args->{'minimal'})
-              ->Useqq(0)
+              ->Useqq(1)
               ->Maxdepth($args->{'max_depth'})
               ->Dump()
         };
         warn($@), return if $@;
         $perl = highlight($perl, 'perl') if $args->{'color'};
+        utf8::encode($perl) if utf8::is_utf8($perl);
         print $perl;
     },
 );
