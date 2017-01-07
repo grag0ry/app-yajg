@@ -21,8 +21,6 @@ BEGIN {
     # $CAN{'highlight'}->{'error'} = $@;
     $CAN{'ddp'} = eval { require Data::Printer };
     $CAN{'_error'}->{'ddp'} = $@;
-    $CAN{'uri_split'} = eval { require URI::Split };
-    $CAN{'_error'}->{'uri_split'} = $@;
 }
 
 sub MAX_RECURSION () {300}
@@ -287,13 +285,6 @@ sub modify_data {
     }
 }
 
-sub uri_split ($) {
-    return $CAN{'uri_split'}
-      ? URI::Split::uri_split($_[0])
-      # fallback (regexp from URI::Split)
-      : $_[0] =~ m,(?:([^:/?#]+):)?(?://([^/?#]*))?([^?#]*)(?:\?([^#]*))?(?:#(.*))?,
-}
-
 sub highlight ($$) {
     my ($string, $lang) = @_;
 
@@ -534,8 +525,7 @@ Quiet; do not write anything to standard output.
 
 =item B<-u, --url-parse>
 
-Try to parse urls. For better usage requires L<URI::Split>. Will be called
-after selection and filtering.
+Try to parse urls. Will be called after selection and filtering.
 
 =back
 

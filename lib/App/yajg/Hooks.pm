@@ -1,0 +1,38 @@
+package App::yajg::Hooks;
+
+# Various hooks to modify data that is not array or hash ref
+# The refs to subs from this package are used at App::yajg::modify_data
+
+use 5.014000;
+use strict;
+use warnings;
+use utf8;
+
+sub boolean_to_scalar_ref {
+    return unless defined $_[0]
+      and ref $_[0]
+      and $_[0]->isa('Types::Serialiser::BooleanBase');
+    $_[0] = $_[0]
+      ? \(my $t = 1)
+      : \(my $f = 0)
+}
+
+sub uri_parse {
+    return unless defined $_[0] and not ref $_[0];
+    my %uri;
+    # From URI::Split::uri_split
+    @uri{qw/scheme host path query fragment/} =
+      $_[0] =~ m,(?:([^:/?#]+):)?(?://([^/?#]*))?([^?#]*)(?:\?([^#]*))?(?:#(.*))?,;
+    return unless defined $uri{'host'};
+    $uri{'uri'}   = $_[0];
+    $uri{'path'}  = [split '/' => $uri{'path'} =~ s,^/,,r];
+    $uri{'query'} = { ($uri{'query'} // '') =~ m/([^=&]++)(?:=([^&]++))?(?:&|$)/g };
+    for (grep {defined} values %{ $uri{'query'} }) {
+        tr/\+/ /;
+        s/\%([a-f\d]{2})/pack("C",hex($1))/ieg;
+        utf8::decode($_) unless utf8::is_utf8($_);
+    }
+    $_[0] = \%uri;
+}
+
+1;

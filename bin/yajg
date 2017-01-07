@@ -6,6 +6,7 @@ use warnings;
 use utf8;
 
 use App::yajg;
+use App::yajg::Hooks;
 use Getopt::Long qw(:config no_ignore_case bundling no_auto_abbrev);
 use Pod::Find qw(pod_where);
 use Pod::Usage qw(pod2usage);
@@ -77,37 +78,10 @@ usage(2) if -t STDIN and not @ARGV;
 
 my @hooks;
 # To prevent bug with max_depth and boolean types for json output
-if ($options->{'output'} eq 'json' and $options->{'max-depth'}) {
-    push @hooks, sub {
-        return unless defined $_[0]
-          and ref $_[0]
-          and $_[0]->isa('Types::Serialiser::BooleanBase');
-        $_[0] = $_[0]
-          ? \(my $t = 1)
-          : \(my $f = 0)
-    };
-}
+push @hooks, \&App::yajg::Hooks::boolean_to_scalar_ref
+  if $options->{'output'} eq 'json' and $options->{'max-depth'};
 
-if ($options->{'url-parse'}) {
-    if (not $App::yajg::CAN{'uri_split'}) {
-        warn "Can't require URI::Split: $App::yajg::CAN{'_error'}->{'uri_split'}";
-        warn "Will fallback to the hardcoded regexp from URI::Split which can be outdated\n";
-    }
-    push @hooks, sub {
-        return unless defined $_[0] and not ref $_[0];
-        my %uri;
-        @uri{qw/scheme host path query fragment/} = App::yajg::uri_split($_[0]);
-        return unless defined $uri{'host'};
-        $uri{'uri'}   = $_[0];
-        $uri{'path'}  = [split '/' => $uri{'path'} =~ s,^/,,r];
-        $uri{'query'} = { ($uri{'query'} // '') =~ m/([^=&]++)(?:=([^&]++))?(?:&|$)/g };
-        for (grep {defined} values %{ $uri{'query'} }) {
-            tr/\+/ /;
-            s/\%([a-f\d]{2})/pack("C",hex($1))/ieg;
-        }
-        $_[0] = \%uri;
-    };
-}
+push @hooks, \&App::yajg::Hooks::uri_parse if $options->{'url-parse'};
 
 for my $code (@{ $options->{'exec'} || [] }) {
     push @hooks, sub {
