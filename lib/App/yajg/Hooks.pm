@@ -35,4 +35,15 @@ sub uri_parse {
     $_[0] = \%uri;
 }
 
+sub make_code_hook ($) {
+    my $code = shift;
+    utf8::decode($code) unless utf8::is_utf8($code);
+    return sub {
+        local $_ = $_[0];
+        { no strict; no warnings; eval $code; }
+        warn "$@\n" if $@;
+        $_[0] = $_;
+    };
+}
+
 1;

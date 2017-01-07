@@ -76,4 +76,15 @@ subtest 'uri_parse' => sub {
     done_testing();
 };
 
+subtest 'make_code_hook' => sub {
+    my $code = '$_ = uc($_ . "ыыы")';
+    my $hook = App::yajg::Hooks::make_code_hook($code);
+    isa_ok $hook, 'CODE';
+    my $string   = 'ээ';
+    my $expected = 'ЭЭЫЫЫ';
+    $hook->($string);
+    is $string, $expected;
+    done_testing();
+};
+
 done_testing();
