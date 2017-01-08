@@ -64,8 +64,29 @@ subtest 'uri_parse' => sub {
             },
             'scheme' => 'someproto',
             'uri'    => 'someproto://?e=%D1%85'
-          }
-
+          },
+        'http://example.com/1/2/3//4/%D1%8B?sd=33&a&b&c&=23&=13&%D1%8B=%D1%8B#123%D1%8B' => {
+            'fragment' => '123%D1%8B',
+            'host'     => 'example.com',
+            'path'     => [
+                1,
+                2,
+                3,
+                '',
+                4,
+                'ы',
+            ],
+            'query' => {
+                'a'  => undef,
+                'b'  => undef,
+                'c'  => undef,
+                'sd' => 33,
+                ''   => 13,
+                'ы'  => 'ы',
+            },
+            'scheme' => 'http',
+            'uri'    => 'http://example.com/1/2/3//4/%D1%8B?sd=33&a&b&c&=23&=13&%D1%8B=%D1%8B#123%D1%8B',
+        },
     );
     for (keys %tests) {
         my $uri    = $_;

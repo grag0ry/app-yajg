@@ -17,6 +17,15 @@ sub boolean_to_scalar_ref {
       : \(my $f = 0)
 }
 
+sub _decode_uri ($) {
+    local $_ = shift // return undef;
+    tr/\+/ /;
+    s/\%([a-f\d]{2})/pack("C",hex($1))/ieg;
+    utf8::decode($_) unless utf8::is_utf8($_);
+    return $_;
+}
+
+# Do not use URI for increase speed
 sub uri_parse {
     return unless defined $_[0] and not ref $_[0];
     my %uri;
@@ -25,13 +34,15 @@ sub uri_parse {
       $_[0] =~ m,(?:([^:/?#]+):)?(?://([^/?#]*))?([^?#]*)(?:\?([^#]*))?(?:#(.*))?,;
     return unless defined $uri{'host'};
     $uri{'uri'}   = $_[0];
-    $uri{'path'}  = [split '/' => $uri{'path'} =~ s,^/,,r];
-    $uri{'query'} = { ($uri{'query'} // '') =~ m/([^=&]++)(?:=([^&]++))?(?:&|$)/g };
-    for (grep {defined} values %{ $uri{'query'} }) {
-        tr/\+/ /;
-        s/\%([a-f\d]{2})/pack("C",hex($1))/ieg;
-        utf8::decode($_) unless utf8::is_utf8($_);
-    }
+    $uri{'path'} = [
+        map { _decode_uri($_) } split '/' => $uri{'path'} =~ s,^/,,r
+    ];
+    # From URI::_query::query_form
+    $uri{'query'} = {
+        map { _decode_uri($_) }
+          map { /=/ ? split(/=/, $_, 2) : ($_ => undef) }
+          split /[&;]/ => ($uri{'query'} // '')
+    };
     $_[0] = \%uri;
 }
 
