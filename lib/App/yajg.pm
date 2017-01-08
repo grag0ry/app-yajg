@@ -418,7 +418,7 @@ B<App::yajg> - yet another json grep.
 
 B<yajg> [B<-chimquvz>]
 [B<-p> F<key_pattern>] [B<-P> F<value_pattern>] [B<-s> F<select_path>]
-[B<-o> F<output_format>] [B<-d> F<depth>]
+[B<-o> F<output_format>] [B<-b> F<boolean_type>] [B<-d> F<depth>]
 [B<-e> F<code>]
 [F<files>]
 
@@ -520,6 +520,25 @@ Select the output type. Supported types are:
 If the L<Data::Printer> installed than the default value will be ddp otherwise
 json.
 
+=item B<-b, --boolean>
+
+Convert boolean types to defined format:
+
+=over 4
+
+=item * ref, 1 - ref to scalar C<\0>, C<\1>
+
+=item * int, 2 - integer C<0>, C<1>
+
+=item * str, 3 - string C<'false'>, C<'true'>
+
+=back
+
+Maby usefull because by default all C<true> is ref to
+C<Types::Serialiser::true> and all C<false> is ref to
+C<Types::Serialiser::false> and the output in the B<perl> or the B<ddp> format
+looks very ugly.
+
 =item B<-c, --color, --no-color>
 
 Enable/disable colorized output. For B<json> and B<perl> output types you need
@@ -545,6 +564,8 @@ Quiet; do not write anything to standard output.
 =item B<-u, --url-parse>
 
 Try to parse urls. Will be called after selection and filtering.
+
+B<WARNING> can change number type to string.
 
 =back
 

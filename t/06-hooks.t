@@ -24,6 +24,34 @@ subtest 'boolean_to_scalar_ref' => sub {
     done_testing();
 };
 
+subtest 'boolean_to_int' => sub {
+  SKIP: {
+        eval { require Types::Serialiser };
+        skip 'Types::Serialiser not installed', 2 if $@;
+        my $true  = Types::Serialiser::true();
+        my $false = Types::Serialiser::false();
+        App::yajg::Hooks::boolean_to_int($true);
+        App::yajg::Hooks::boolean_to_int($false);
+        is $true,  1, 'True is 1';
+        is $false, 0, 'False is 0';
+    }
+    done_testing();
+};
+
+subtest 'boolean_to_str' => sub {
+  SKIP: {
+        eval { require Types::Serialiser };
+        skip 'Types::Serialiser not installed', 2 if $@;
+        my $true  = Types::Serialiser::true();
+        my $false = Types::Serialiser::false();
+        App::yajg::Hooks::boolean_to_str($true);
+        App::yajg::Hooks::boolean_to_str($false);
+        is $true,  'true', 'True';
+        is $false, 'false', 'False';
+    }
+    done_testing();
+};
+
 subtest 'uri_parse' => sub {
     my %tests = (
         'abc.com'       => 'abc.com',

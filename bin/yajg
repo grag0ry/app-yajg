@@ -3,6 +3,7 @@
 use 5.014000;
 use strict;
 use warnings;
+no if $] >= 5.017011, warnings => 'experimental::smartmatch';
 use utf8;
 
 use App::yajg;
@@ -28,6 +29,7 @@ sub version () {
 }
 
 my @options = qw(
+  boolean|b:s
   color|c!
   filename!
   help|h!
@@ -78,9 +80,16 @@ usage(2) if -t STDIN and not @ARGV;
 $options->{'max-depth'} = 0 if $options->{'max-depth'} < 0;
 
 my @hooks;
-# To prevent bug with max_depth and boolean types for json output
-push @hooks, \&App::yajg::Hooks::boolean_to_scalar_ref
-  if $options->{'output'} eq 'json' and $options->{'max-depth'};
+given ($options->{'boolean'}) {
+    push @hooks, \&App::yajg::Hooks::boolean_to_scalar_ref when [qw/ref 1/];
+    push @hooks, \&App::yajg::Hooks::boolean_to_int when        [qw/int 2/];
+    push @hooks, \&App::yajg::Hooks::boolean_to_str when        [qw/str 3/];
+    default {
+        # To prevent bug with max_depth and boolean types for json output
+        push @hooks, \&App::yajg::Hooks::boolean_to_scalar_ref
+          if $options->{'output'} eq 'json' and $options->{'max-depth'};
+    }
+}
 push @hooks, \&App::yajg::Hooks::uri_parse if $options->{'url-parse'};
 push @hooks, map { App::yajg::Hooks::make_code_hook($_) } @{ $options->{'exec'} || [] };
 

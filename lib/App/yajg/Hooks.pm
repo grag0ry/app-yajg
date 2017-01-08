@@ -8,13 +8,27 @@ use strict;
 use warnings;
 use utf8;
 
+sub _is_bool ($) {
+    defined $_[0] and ref $_[0] and $_[0]->isa('Types::Serialiser::BooleanBase')
+}
+
 sub boolean_to_scalar_ref {
-    return unless defined $_[0]
-      and ref $_[0]
-      and $_[0]->isa('Types::Serialiser::BooleanBase');
+    return unless _is_bool $_[0];
     $_[0] = $_[0]
       ? \(my $t = 1)
-      : \(my $f = 0)
+      : \(my $f = 0);
+}
+
+sub boolean_to_int {
+    return unless _is_bool $_[0];
+    $_[0] = int(!!$_[0]);
+}
+
+sub boolean_to_str {
+    return unless _is_bool $_[0];
+    $_[0] = $_[0]
+      ? 'true'
+      : 'false';
 }
 
 sub _decode_uri ($) {
