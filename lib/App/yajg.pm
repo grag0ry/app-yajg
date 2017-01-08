@@ -9,7 +9,7 @@ use utf8;
 use Data::Dumper;
 use JSON::XS qw();
 
-our $VERSION = '0.17';
+our $VERSION = '0.18';
 
 our %CAN;
 
@@ -21,8 +21,6 @@ BEGIN {
     # $CAN{'highlight'}->{'error'} = $@;
     $CAN{'ddp'} = eval { require Data::Printer };
     $CAN{'_error'}->{'ddp'} = $@;
-    $CAN{'uri_split'} = eval { require URI::Split };
-    $CAN{'_error'}->{'uri_split'} = $@;
 }
 
 sub MAX_RECURSION () {300}
@@ -39,6 +37,13 @@ sub die_without_line  { die remove_at_line shift }
 
 sub size ($) {
     ref $_[0] eq 'ARRAY' and @{ $_[0] } or ref $_[0] eq 'HASH' and %{ $_[0] }
+}
+
+sub values_ref ($) {
+    ref $_[0] eq 'ARRAY'    ? @{ $_[0] }
+      : ref $_[0] eq 'HASH' ? (values %{ $_[0] })
+      : wantarray           ? ()
+      : 0
 }
 
 sub read_next_json_file () {
@@ -195,10 +200,12 @@ sub select_by_path {
 }
 
 sub filter {
-    my ($data, $key_pat, $val_pat, $visited, $r) = @_;
+    my ($data, $key_pat, $val_pat, $i, $visited, $r) = @_;
 
     # Nothing to filter if we have no filter patterns
     return $data unless defined $key_pat or defined $val_pat;
+
+    # $i - invert match flag
 
     # Deep recursion protection
     $r //= 0;
@@ -225,13 +232,20 @@ sub filter {
                 # otherwise data must be defined scalar
                 or (not ref $data->{$_} and defined $data->{$_}
                     and (not defined $key_pat or m/$key_pat/)
-                    and (not defined $val_pat or $data->{$_} =~ m/$val_pat/)
+                    and (not defined $val_pat or ($data->{$_} =~ m/$val_pat/ xor $i))
+                )
+                # if invert match and we have $val_pat we need to allow
+                # empty arrays, empty hashes, undef values and other refes
+                or ($i and defined $val_pat
+                    and (not defined $data->{$_}
+                        or ref $data->{$_} and not size($data->{$_})
+                    )
                 )
               ) {
                 $ret->{$_} = $data->{$_};
             }
             elsif (ref $data->{$_} ~~ [qw/ARRAY HASH/]) {
-                my $filtered = filter($data->{$_}, $key_pat, $val_pat, $visited, $r);
+                my $filtered = filter($data->{$_}, $key_pat, $val_pat, $i, $visited, $r);
                 $ret->{$_} = $filtered if size($filtered);
             }
             else {
@@ -243,10 +257,16 @@ sub filter {
         $ret = [];
         for (@$data) {
             if (ref $_ ~~ [qw/HASH ARRAY/]) {
-                my $filtered = filter($_, $key_pat, $val_pat, $visited, $r);
+                my $filtered = filter($_, $key_pat, $val_pat, $i, $visited, $r);
                 push @$ret, $filtered if size($filtered);
             }
-            elsif (defined $val_pat and defined $_ and not ref $_ and m/$val_pat/) {
+            elsif (defined $val_pat
+                and (defined $_ and not ref $_ and (m/$val_pat/ xor $i)
+                    # if invert match and we have $val_pat we need to allow
+                    # empty arrays, empty hashes, undef values and other refes
+                    or ($i and (not defined $_ or ref $_ and not size($_)))
+                )
+              ) {
                 push @$ret, $_;
             }
         }
@@ -285,13 +305,6 @@ sub modify_data {
     else {
         $_->($_[0]) for @$hooks;
     }
-}
-
-sub uri_split ($) {
-    return $CAN{'uri_split'}
-      ? URI::Split::uri_split($_[0])
-      # fallback (regexp from URI::Split)
-      : $_[0] =~ m,(?:([^:/?#]+):)?(?://([^/?#]*))?([^?#]*)(?:\?([^#]*))?(?:#(.*))?,
 }
 
 sub highlight ($$) {
@@ -410,9 +423,9 @@ B<App::yajg> - yet another json grep.
 
 =head1 SYNOPSIS
 
-B<yajg> [B<-chimquz>]
-[B<-p> F<key_pattern>] [B<-P> F<value_pattern>] [B<-s> F<select_path>]
-[B<-o> F<output_format>] [B<-d> F<depth>]
+B<yajg> [B<-chimquvz>]
+[B<-p> F<key_pattern>] [B<-P> F<value_pattern>] [B<-s> F<select_path>] [B<-S> F<select_path>]
+[B<-o> F<output_format>] [B<-b> F<boolean_type>] [B<-d> F<depth>]
 [B<-e> F<code>]
 [F<files>]
 
@@ -482,10 +495,26 @@ If you want to path dot as the element symbol - you must escape it with C<\>.
 For example: {data\.s}./^rt\.*/ means to select element by key C<data.s> and
 then all elements which keys matches regexp C<m/^rt.*/>
 
+=item B<-S, --select-tiny>
+
+Same as the L</-s, --select> but will try to tiny output: will go throw the
+data and while data is array or hash with one element this element will be
+data. For example:
+
+ $ echo '[{"1":1},{"2":2},{"3":3}]' | yajg -S '1'
+ {"2":2}
+
+ $ echo '[{"1":1},{"2":2},{"3":3}]' | yajg -S -s '1'
+ {"2":2}
+
 =item B<-i, --ignore-case>
 
 Ignore case distinctions in the L</-p, --key-pattern>, the L</-P,
 --value-pattern> and L</-s, --select> options.
+
+=item B<-v, --invert-match>
+
+Invert the sense of matching for the L</-P, --value-pattern> option.
 
 =back
 
@@ -509,6 +538,25 @@ Select the output type. Supported types are:
 
 If the L<Data::Printer> installed than the default value will be ddp otherwise
 json.
+
+=item B<-b, --boolean>
+
+Convert boolean types to defined format:
+
+=over 4
+
+=item * ref, 1 - ref to scalar C<\0>, C<\1>
+
+=item * int, 2 - integer C<0>, C<1>
+
+=item * str, 3 - string C<'false'>, C<'true'>
+
+=back
+
+Maby usefull because by default all C<true> is ref to
+C<Types::Serialiser::true> and all C<false> is ref to
+C<Types::Serialiser::false> and the output in the B<perl> or the B<ddp> format
+looks very ugly.
 
 =item B<-c, --color, --no-color>
 
@@ -534,8 +582,9 @@ Quiet; do not write anything to standard output.
 
 =item B<-u, --url-parse>
 
-Try to parse urls. For better usage requires L<URI::Split>. Will be called
-after selection and filtering.
+Try to parse urls. Will be called after selection and filtering.
+
+B<WARNING> can change number type to string.
 
 =back
 
