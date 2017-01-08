@@ -42,6 +42,7 @@ my @options = qw(
   output|o:s
   quiet|q!
   select|s:s
+  select-tiny|S:s
   substring|z!
   url-parse|u!
   value-pattern|P:s
@@ -59,9 +60,12 @@ GetOptions($options, @options) or usage(2);
 utf8::decode($_) for grep { not ref and not utf8::is_utf8($_) } values %$options;
 
 App::yajg::validate_output($options->{'output'});
-my @select_path = App::yajg::parse_select($options->{'select'}, {
+my @select_path = App::yajg::parse_select(
+    length($options->{'select-tiny'}) ? $options->{'select-tiny'} : $options->{'select'},
+    {
         ignore_case => $options->{'ignore-case'},
-});
+    }
+);
 
 my %patterns;
 for (grep { $options->{$_} } qw/key-pattern value-pattern/) {
@@ -102,6 +106,11 @@ while (defined(my $data = App::yajg::read_next_json_file)) {
     my $ref = ref $data;
     $data = App::yajg::select_by_path($data, @select_path);
     $data //= $ref eq 'HASH' ? {} : [];
+    if (exists $options->{'select-tiny'}) {
+        my $i = scalar @select_path;
+        $data = (App::yajg::values_ref($data))[0]
+          while App::yajg::values_ref($data) == 1 and $i--;
+    }
     $data = App::yajg::filter($data,
         $patterns{'key-pattern'},
         $patterns{'value-pattern'},

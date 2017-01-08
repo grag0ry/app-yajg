@@ -13,3 +13,4 @@ t/03-select_by_path.t
 t/04-filter.t
 t/05-modify_data.t
 t/06-hooks.t
+t/07-values_ref.t

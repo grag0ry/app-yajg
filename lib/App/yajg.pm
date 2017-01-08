@@ -39,6 +39,13 @@ sub size ($) {
     ref $_[0] eq 'ARRAY' and @{ $_[0] } or ref $_[0] eq 'HASH' and %{ $_[0] }
 }
 
+sub values_ref ($) {
+    ref $_[0] eq 'ARRAY'    ? @{ $_[0] }
+      : ref $_[0] eq 'HASH' ? (values %{ $_[0] })
+      : wantarray           ? ()
+      : 0
+}
+
 sub read_next_json_file () {
     local $/;
     local $SIG{__WARN__} = \&warn_without_line;
@@ -417,7 +424,7 @@ B<App::yajg> - yet another json grep.
 =head1 SYNOPSIS
 
 B<yajg> [B<-chimquvz>]
-[B<-p> F<key_pattern>] [B<-P> F<value_pattern>] [B<-s> F<select_path>]
+[B<-p> F<key_pattern>] [B<-P> F<value_pattern>] [B<-s> F<select_path>] [B<-S> F<select_path>]
 [B<-o> F<output_format>] [B<-b> F<boolean_type>] [B<-d> F<depth>]
 [B<-e> F<code>]
 [F<files>]
@@ -487,6 +494,18 @@ elements by key or index (depends on data)
 If you want to path dot as the element symbol - you must escape it with C<\>.
 For example: {data\.s}./^rt\.*/ means to select element by key C<data.s> and
 then all elements which keys matches regexp C<m/^rt.*/>
+
+=item B<-S, --select-tiny>
+
+Same as the L</-s, --select> but will try to tiny output: will go throw the
+data and while data is array or hash with one element this element will be
+data. For example:
+
+ $ echo '[{"1":1},{"2":2},{"3":3}]' | yajg -S '1'
+ {"2":2}
+
+ $ echo '[{"1":1},{"2":2},{"3":3}]' | yajg -S -s '1'
+ {"2":2}
 
 =item B<-i, --ignore-case>
 
