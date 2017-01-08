@@ -94,7 +94,7 @@ subtest 'uri_parse' => sub {
             'uri'    => 'someproto://?e=%D1%85'
           },
         'http://example.com/1/2/3//4/%D1%8B?sd=33&a&b&c&=23&=13&%D1%8B=%D1%8B#123%D1%8B' => {
-            'fragment' => '123%D1%8B',
+            'fragment' => '123ы',
             'host'     => 'example.com',
             'path'     => [
                 1,

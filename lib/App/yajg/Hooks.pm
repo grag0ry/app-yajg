@@ -57,6 +57,7 @@ sub uri_parse {
           map { /=/ ? split(/=/, $_, 2) : ($_ => undef) }
           split /[&;]/ => ($uri{'query'} // '')
     };
+    $uri{'fragment'} = _decode_uri($uri{'fragment'});
     $_[0] = \%uri;
 }
 
