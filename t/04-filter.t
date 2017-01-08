@@ -203,6 +203,67 @@ subtest 'value pattern' => sub {
     done_testing();
 };
 
+subtest 'value pattern invert' => sub {
+    my @tests = (
+        {
+            data => {
+                1 => {},
+                a => { 2 => undef, 3 => [], c => { f => 2, 2 => 0, '' => 1 } },
+            },
+            pattern  => qr/^\d+$/,
+            expected => {
+                1 => {},
+                a => { 2 => undef, 3 => [] },
+            },
+        },
+        {
+            data => [
+                [{ 10 => {} }],
+                1,
+                undef,
+                0,
+                ['a', 'b', 3],
+                { 2 => undef, 3 => [4], c => { f => 2, 2 => 0 } },
+            ],
+            pattern  => qr/^\d+$/,
+            expected => [
+                [{ 10 => {} }],
+                undef,
+                ['a', 'b'],
+                { 2 => undef },
+            ],
+        },
+        {
+            data => [
+                [{ a0 => {} }],
+                [qw/a b v n/],
+                { v2 => undef, b3 => [], c => { df => 's', d2 => 'f' } },
+            ],
+            pattern  => qr/^\d+$/,
+            expected => [
+                [{ a0 => {} }],
+                [qw/a b v n/],
+                { v2 => undef, b3 => [], c => { df => 's', d2 => 'f' } },
+            ],
+        },
+        {
+            data => {
+                c1 => {},
+                a => { s => undef, q => [qw/d d d/], c => { f => '', w => 'd' } },
+            },
+            pattern  => qr/^\d+$/,
+            expected => {
+                c1 => {},
+                a => { s => undef, q => [qw/d d d/], c => { f => '', w => 'd' } },
+            },
+        },
+    );
+    for (@tests) {
+        is_deeply App::yajg::filter($_->{'data'}, undef, $_->{'pattern'}, 1), $_->{'expected'};
+    }
+    done_testing();
+};
+
 subtest 'key and value pattern' => sub {
     my @tests = (
         {

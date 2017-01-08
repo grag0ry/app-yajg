@@ -33,6 +33,7 @@ my @options = qw(
   help|h!
   exec|e:s@
   ignore-case|i!
+  invert-match|v!
   key-pattern|p:s
   max-depth|d:i
   minimal|m!
@@ -92,7 +93,11 @@ while (defined(my $data = App::yajg::read_next_json_file)) {
     my $ref = ref $data;
     $data = App::yajg::select_by_path($data, @select_path);
     $data //= $ref eq 'HASH' ? {} : [];
-    $data = App::yajg::filter($data, $patterns{'key-pattern'}, $patterns{'value-pattern'});
+    $data = App::yajg::filter($data,
+        $patterns{'key-pattern'},
+        $patterns{'value-pattern'},
+        $options->{'invert-match'}
+    );
 
     App::yajg::modify_data($data, \@hooks);
 

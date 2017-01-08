@@ -193,10 +193,12 @@ sub select_by_path {
 }
 
 sub filter {
-    my ($data, $key_pat, $val_pat, $visited, $r) = @_;
+    my ($data, $key_pat, $val_pat, $i, $visited, $r) = @_;
 
     # Nothing to filter if we have no filter patterns
     return $data unless defined $key_pat or defined $val_pat;
+
+    # $i - invert match flag
 
     # Deep recursion protection
     $r //= 0;
@@ -223,13 +225,20 @@ sub filter {
                 # otherwise data must be defined scalar
                 or (not ref $data->{$_} and defined $data->{$_}
                     and (not defined $key_pat or m/$key_pat/)
-                    and (not defined $val_pat or $data->{$_} =~ m/$val_pat/)
+                    and (not defined $val_pat or ($data->{$_} =~ m/$val_pat/ xor $i))
+                )
+                # if invert match and we have $val_pat we need to allow
+                # empty arrays, empty hashes, undef values and other refes
+                or ($i and defined $val_pat
+                    and (not defined $data->{$_}
+                        or ref $data->{$_} and not size($data->{$_})
+                    )
                 )
               ) {
                 $ret->{$_} = $data->{$_};
             }
             elsif (ref $data->{$_} ~~ [qw/ARRAY HASH/]) {
-                my $filtered = filter($data->{$_}, $key_pat, $val_pat, $visited, $r);
+                my $filtered = filter($data->{$_}, $key_pat, $val_pat, $i, $visited, $r);
                 $ret->{$_} = $filtered if size($filtered);
             }
             else {
@@ -241,10 +250,16 @@ sub filter {
         $ret = [];
         for (@$data) {
             if (ref $_ ~~ [qw/HASH ARRAY/]) {
-                my $filtered = filter($_, $key_pat, $val_pat, $visited, $r);
+                my $filtered = filter($_, $key_pat, $val_pat, $i, $visited, $r);
                 push @$ret, $filtered if size($filtered);
             }
-            elsif (defined $val_pat and defined $_ and not ref $_ and m/$val_pat/) {
+            elsif (defined $val_pat
+                and (defined $_ and not ref $_ and (m/$val_pat/ xor $i)
+                    # if invert match and we have $val_pat we need to allow
+                    # empty arrays, empty hashes, undef values and other refes
+                    or ($i and (not defined $_ or ref $_ and not size($_)))
+                )
+              ) {
                 push @$ret, $_;
             }
         }
@@ -401,7 +416,7 @@ B<App::yajg> - yet another json grep.
 
 =head1 SYNOPSIS
 
-B<yajg> [B<-chimquz>]
+B<yajg> [B<-chimquvz>]
 [B<-p> F<key_pattern>] [B<-P> F<value_pattern>] [B<-s> F<select_path>]
 [B<-o> F<output_format>] [B<-d> F<depth>]
 [B<-e> F<code>]
@@ -477,6 +492,10 @@ then all elements which keys matches regexp C<m/^rt.*/>
 
 Ignore case distinctions in the L</-p, --key-pattern>, the L</-P,
 --value-pattern> and L</-s, --select> options.
+
+=item B<-v, --invert-match>
+
+Invert the sense of matching for the L</-P, --value-pattern> option.
 
 =back
 
