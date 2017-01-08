@@ -9,7 +9,7 @@ use utf8;
 use Data::Dumper;
 use JSON::XS qw();
 
-our $VERSION = '0.17';
+our $VERSION = '0.18';
 
 our %CAN;
 
