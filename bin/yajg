@@ -51,7 +51,6 @@ my @options = qw(
 
 my $options = {
     color       => -t STDOUT,
-    filename    => 0,
     'max-depth' => 0,
     output      => $App::yajg::CAN{'ddp'} ? 'ddp' : 'json',
 };
@@ -97,7 +96,7 @@ given ($options->{'boolean'}) {
 push @hooks, \&App::yajg::Hooks::uri_parse if $options->{'url-parse'};
 push @hooks, map { App::yajg::Hooks::make_code_hook($_) } @{ $options->{'exec'} || [] };
 
-$options->{'filename'} = 1 if @ARGV > 1;
+$options->{'filename'} //= 1 if @ARGV > 1;
 
 my $files = @ARGV || 1;
 my $success = 0;
