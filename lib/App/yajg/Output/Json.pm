@@ -8,7 +8,7 @@ use utf8;
 use parent qw(App::yajg::Output);
 
 use App::yajg;
-use JSON::XS qw();
+use JSON qw();
 
 sub lang              {'js'}    # lang for highlight
 sub need_change_depth {1}       # need to change max depth via Data::Dumper
@@ -17,7 +17,7 @@ sub as_string {
     my $self = shift;
     local $SIG{__WARN__} = \&App::yajg::warn_without_line;
     my $json = eval {
-        JSON::XS
+        JSON
           ->new
           ->pretty(int not $self->minimal)
           ->allow_nonref

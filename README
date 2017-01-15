@@ -11,7 +11,7 @@ Requirements
 
 perl v5.14 or higher
 
-JSON::XS <https://metacpan.org/pod/JSON::XS>
+JSON <https://metacpan.org/pod/JSON>
 
 For the pretty output type 'ddp' you need to install the Data::Printer
 <https://metacpan.org/pod/Data::Printer>

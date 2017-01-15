@@ -5,7 +5,7 @@ use warnings FATAL => 'all';
 use utf8;
 
 use Test::More;
-use JSON::XS;
+use JSON;
 
 my $data = {
     a  => 'b',

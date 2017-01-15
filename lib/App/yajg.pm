@@ -7,7 +7,7 @@ no if $] >= 5.017011, warnings => 'experimental::smartmatch';
 use utf8;
 
 use Data::Dumper;
-use JSON::XS qw();
+use JSON qw();
 
 our $VERSION = '0.18';
 
@@ -39,7 +39,7 @@ sub read_next_json_file () {
     local $SIG{__WARN__} = \&warn_without_line;
     while (<>) {
         utf8::encode($_) if utf8::is_utf8($_);
-        $_ = eval { JSON::XS::decode_json($_) };
+        $_ = eval { JSON::decode_json($_) };
         warn "Failed to parse $ARGV: $@" if $@;
         next unless ref $_;
         return $_;
@@ -428,7 +428,7 @@ Select the output type. Supported types are:
 
 =over 2
 
-=item * json (via L<JSON::XS>)
+=item * json (via L<JSON>)
 
 =item * perl (via L<Data::Dumper>)
 
@@ -753,7 +753,7 @@ Regexp example:
 
 =over 4
 
-=item L<JSON::XS>
+=item L<JSON>
 
 =item L<Data::Dumper>
 

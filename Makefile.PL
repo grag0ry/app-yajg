@@ -13,7 +13,7 @@ WriteMakefile(
     PREREQ_PM    => {
         'Data::Dumper' => 0,
         'Getopt::Long' => 0,
-        'JSON::XS'     => 0,
+        'JSON'         => 0,
         'Pod::Find'    => 0,
         'Pod::Usage'   => 0,
         'Scalar::Util' => 0,
