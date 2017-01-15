@@ -52,13 +52,14 @@ my @options = qw(
 my $options = {
     color       => -t STDOUT,
     'max-depth' => 0,
-    output      => $App::yajg::CAN{'ddp'} ? 'ddp' : 'json',
+    # FIXME pretty this ugly eval
+    output      => eval { require Data::Printer } ? 'ddp' : 'json',
 };
 
 GetOptions($options, @options) or usage(2);
 utf8::decode($_) for grep { not ref and not utf8::is_utf8($_) } values %$options;
 
-App::yajg::validate_output($options->{'output'});
+my $output = App::yajg::output($options->{'output'});
 my @select_path = App::yajg::parse_select(
     length($options->{'select-tiny'}) ? $options->{'select-tiny'} : $options->{'select'},
     {
@@ -124,11 +125,12 @@ while (defined(my $data = App::yajg::read_next_json_file)) {
     next if $options->{'quiet'};
 
     say $ARGV . ':' if $options->{'filename'};
-    $App::yajg::OUT{ $options->{'output'} }->($data, {
-            color     => $options->{'color'},
-            max_depth => $options->{'max-depth'},
-            minimal   => $options->{'minimal'},
-    });
+    $output
+      ->data($data)
+      ->color($options->{'color'})
+      ->max_depth($options->{'max-depth'})
+      ->minimal($options->{'minimal'})
+      ->print;
 }
 
 exit 2 if $files;
