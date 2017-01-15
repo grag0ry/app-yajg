@@ -51,15 +51,15 @@ my @options = qw(
 
 my $options = {
     color       => -t STDOUT,
-    filename    => 0,
     'max-depth' => 0,
-    output      => $App::yajg::CAN{'ddp'} ? 'ddp' : 'json',
+    # FIXME pretty this ugly eval
+    output      => eval { require Data::Printer } ? 'ddp' : 'json',
 };
 
 GetOptions($options, @options) or usage(2);
 utf8::decode($_) for grep { not ref and not utf8::is_utf8($_) } values %$options;
 
-App::yajg::validate_output($options->{'output'});
+my $output = App::yajg::output($options->{'output'});
 my @select_path = App::yajg::parse_select(
     length($options->{'select-tiny'}) ? $options->{'select-tiny'} : $options->{'select'},
     {
@@ -91,13 +91,13 @@ given ($options->{'boolean'}) {
     default {
         # To prevent bug with max_depth and boolean types for json output
         push @hooks, \&App::yajg::Hooks::boolean_to_scalar_ref
-          if $options->{'output'} eq 'json' and $options->{'max-depth'};
+          if $options->{'output'} ~~ [qw(json yaml)] and $options->{'max-depth'};
     }
 }
 push @hooks, \&App::yajg::Hooks::uri_parse if $options->{'url-parse'};
 push @hooks, map { App::yajg::Hooks::make_code_hook($_) } @{ $options->{'exec'} || [] };
 
-$options->{'filename'} = 1 if @ARGV > 1;
+$options->{'filename'} //= 1 if @ARGV > 1;
 
 my $files = @ARGV || 1;
 my $success = 0;
@@ -125,11 +125,12 @@ while (defined(my $data = App::yajg::read_next_json_file)) {
     next if $options->{'quiet'};
 
     say $ARGV . ':' if $options->{'filename'};
-    $App::yajg::OUT{ $options->{'output'} }->($data, {
-            color     => $options->{'color'},
-            max_depth => $options->{'max-depth'},
-            minimal   => $options->{'minimal'},
-    });
+    $output
+      ->data($data)
+      ->color($options->{'color'})
+      ->max_depth($options->{'max-depth'})
+      ->minimal($options->{'minimal'})
+      ->print;
 }
 
 exit 2 if $files;

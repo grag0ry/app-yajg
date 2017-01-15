@@ -5,17 +5,19 @@ use ExtUtils::MakeMaker;
 # the contents of the Makefile that is written.
 
 WriteMakefile(
-    NAME         => 'App::yajg',
-    LICENSE      => 'perl',
-    AUTHOR       => 'Grigoriy Koudrenko <gragory.mail@gmail.com>',
-    VERSION_FROM => 'lib/App/yajg.pm',
-    EXE_FILES    => ['bin/yajg'],
-    PREREQ_PM    => {
+    NAME          => 'App::yajg',
+    LICENSE       => 'perl',
+    AUTHOR        => 'Grigoriy Koudrenko <gragory.mail@gmail.com>',
+    VERSION_FROM  => 'lib/App/yajg.pm',
+    ABSTRACT_FROM => 'lib/App/yajg.pm',
+    EXE_FILES     => ['bin/yajg'],
+    PREREQ_PM     => {
         'Data::Dumper' => 0,
         'Getopt::Long' => 0,
-        'JSON::XS'     => 0,
+        'JSON'         => 0,
         'Pod::Find'    => 0,
         'Pod::Usage'   => 0,
+        'Scalar::Util' => 0,
         'Test::More'   => 0,
     },
     META_MERGE => {

@@ -8,8 +8,14 @@ use strict;
 use warnings;
 use utf8;
 
+use Scalar::Util 'blessed';
+
 sub _is_bool ($) {
-    defined $_[0] and ref $_[0] and $_[0]->isa('Types::Serialiser::BooleanBase')
+    blessed $_[0] and (
+        $_[0]->isa('Types::Serialiser::BooleanBase')
+        or $_[0]->isa('JSON::PP::Boolean')
+        or $_[0]->isa('JSON::XS::Boolean')
+      )
 }
 
 sub boolean_to_scalar_ref {

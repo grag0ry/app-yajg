@@ -1,3 +1,13 @@
+0.19 -- Mon, 16 Jan 2017 01:56:20 +0300
+  [CHANGES]
+    * add yaml output format
+    * change dependency from JSON::XS to JSON
+
+  [BUGFIXES]
+    * fix bug with --no-filename
+    * fix bug with --boolean on some systems
+    * fix bug with "'" at perl output
+
 0.18 -- Sun, 08 Jan 2017 22:35:21 +0300
   [CHANGES]
     * remove dependency from the URI::Split

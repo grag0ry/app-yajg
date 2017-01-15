@@ -136,4 +136,37 @@ subtest 'make_code_hook' => sub {
     done_testing();
 };
 
+subtest '_is_bool' => sub {
+    my @other = (undef, 1, \0, \1, [], {}, sub { }, qr//);
+    my $tests = @other + 2;
+  SKIP: {
+        eval { require Types::Serialiser };
+        skip 'Types::Serialioser not installed', $tests if $@;
+        my @bool = (Types::Serialiser::true(), Types::Serialiser::false());
+        ok App::yajg::Hooks::_is_bool($_)  for @bool;
+        ok !App::yajg::Hooks::_is_bool($_) for @other;
+    }
+  SKIP: {
+        eval { require JSON::XS::Boolean };
+        skip 'JSON::XS::Boolean not installed', $tests if $@;
+        my @bool = (
+            bless(\(my $x = 0), 'JSON::XS::Boolean'),
+            bless(\(my $y = 1), 'JSON::XS::Boolean')
+        );
+        ok App::yajg::Hooks::_is_bool($_)  for @bool;
+        ok !App::yajg::Hooks::_is_bool($_) for @other;
+    }
+  SKIP: {
+        eval { require JSON::PP::Boolean };
+        skip 'JSON::PP::Boolean not installed', $tests if $@;
+        my @bool = (
+            bless(\(my $x = 0), 'JSON::PP::Boolean'),
+            bless(\(my $y = 1), 'JSON::PP::Boolean')
+        );
+        ok App::yajg::Hooks::_is_bool($_)  for @bool;
+        ok !App::yajg::Hooks::_is_bool($_) for @other;
+    }
+    done_testing();
+};
+
 done_testing();

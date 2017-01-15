@@ -11,7 +11,7 @@ Requirements
 
 perl v5.14 or higher
 
-JSON::XS <https://metacpan.org/pod/JSON::XS>
+JSON <https://metacpan.org/pod/JSON>
 
 For the pretty output type 'ddp' you need to install the Data::Printer
 <https://metacpan.org/pod/Data::Printer>
@@ -19,16 +19,23 @@ For the pretty output type 'ddp' you need to install the Data::Printer
 For colored 'json' and 'perl' output types you need to install the highlight
 <http://www.andre-simon.de/>
 
+For output type 'yaml' you need to install the YAML
+<https://metacpan.org/pod/YAML>
+
 Installation
 ------------
 
+via cpan:
+
+  cpan App::yajg
+
 via cpan-minus:
 
-  cpanm https://bitbucket.org/gragory/app-yajg/get/master.tar.gz
+  cpanm App::yajg
 
 or
 
-  curl -L https://cpanmin.us | perl - https://bitbucket.org/gragory/app-yajg/get/master.tar.gz
+  curl -L https://cpanmin.us | perl - App::yajg
 
 Manual:
 
