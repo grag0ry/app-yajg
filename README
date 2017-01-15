@@ -22,13 +22,17 @@ For colored 'json' and 'perl' output types you need to install the highlight
 Installation
 ------------
 
+via cpan:
+
+  cpan App::yajg
+
 via cpan-minus:
 
-  cpanm https://bitbucket.org/gragory/app-yajg/get/master.tar.gz
+  cpanm App::yajg
 
 or
 
-  curl -L https://cpanmin.us | perl - https://bitbucket.org/gragory/app-yajg/get/master.tar.gz
+  curl -L https://cpanmin.us | perl - App::yajg
 
 Manual:
 
