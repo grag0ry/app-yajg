@@ -383,7 +383,9 @@ our %OUT = (
         no warnings 'redefine';
         local *Data::Dumper::qquote = sub {
             my $d = shift;
-            utf8::encode $d if utf8::is_utf8($d);
+            $d =~ s/\\/\\\\/g;
+            $d =~ s/'/\\'/g;
+            utf8::encode($d) if utf8::is_utf8($d);
             return "'$d'";
         };
         my $perl = eval {
