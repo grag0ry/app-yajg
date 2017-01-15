@@ -2,6 +2,10 @@ bin/yajg
 Changes
 lib/App/yajg.pm
 lib/App/yajg/Hooks.pm
+lib/App/yajg/Output.pm
+lib/App/yajg/Output/DDP.pm
+lib/App/yajg/Output/Json.pm
+lib/App/yajg/Output/Perl.pm
 LICENSE
 Makefile.PL
 MANIFEST
@@ -14,3 +18,4 @@ t/04-filter.t
 t/05-modify_data.t
 t/06-hooks.t
 t/07-values_ref.t
+t/08-output.t
