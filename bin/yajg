@@ -91,7 +91,7 @@ given ($options->{'boolean'}) {
     default {
         # To prevent bug with max_depth and boolean types for json output
         push @hooks, \&App::yajg::Hooks::boolean_to_scalar_ref
-          if $options->{'output'} eq 'json' and $options->{'max-depth'};
+          if $options->{'output'} ~~ [qw(json yaml)] and $options->{'max-depth'};
     }
 }
 push @hooks, \&App::yajg::Hooks::uri_parse if $options->{'url-parse'};

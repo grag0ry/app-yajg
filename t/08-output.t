@@ -67,11 +67,29 @@ subtest 'perl' => sub {
 subtest 'ddp' => sub {
   SKIP: {
         eval { require Data::Printer };
-        skip 'Data::Printer not installed', 2 if $@;
+        skip 'Data::Printer not installed', 3 if $@;
         use_ok('App::yajg::Output::DDP');
         my $output = App::yajg::Output::DDP->new();
         isa_ok $output, 'App::yajg::Output::DDP';
         isa_ok $output, 'App::yajg::Output';
+    }
+};
+
+subtest 'yaml' => sub {
+  SKIP: {
+        eval { require YAML };
+        skip 'YAML not installed', 5 if $@;
+        use_ok('App::yajg::Output::Yaml');
+        my $output = App::yajg::Output::Yaml->new();
+        isa_ok $output, 'App::yajg::Output::Yaml';
+        isa_ok $output, 'App::yajg::Output';
+
+        $output->data($data)->color(0)->max_depth(0);
+        my $out = $output->as_string;
+        my $restored;
+        eval { ($restored) = YAML::Load($out) };
+        ok not($@), 'valid yaml';
+        is_deeply $restored, $data, 'returns same data';
     }
 };
 

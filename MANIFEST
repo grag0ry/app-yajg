@@ -6,6 +6,7 @@ lib/App/yajg/Output.pm
 lib/App/yajg/Output/DDP.pm
 lib/App/yajg/Output/Json.pm
 lib/App/yajg/Output/Perl.pm
+lib/App/yajg/Output/Yaml.pm
 LICENSE
 Makefile.PL
 MANIFEST

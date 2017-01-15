@@ -301,6 +301,7 @@ sub output ($) {
         'ddp'  => 'App::yajg::Output::DDP',
         'json' => 'App::yajg::Output::Json',
         'perl' => 'App::yajg::Output::Perl',
+        'yaml' => 'App::yajg::Output::Yaml',
     };
     die 'Output must be one of ' . join(', ' => map {"'$_'"} sort keys %$supported) . "\n"
       unless $supported->{$output};
@@ -434,6 +435,8 @@ Select the output type. Supported types are:
 
 =item * ddp (via L<Data::Printer>)
 
+=item * yaml (via L<YAML>)
+
 =back
 
 If the L<Data::Printer> installed than the default value will be ddp otherwise
@@ -455,8 +458,8 @@ Convert boolean types to defined format:
 
 Maby usefull because by default all C<true> is ref to
 C<Types::Serialiser::true> and all C<false> is ref to
-C<Types::Serialiser::false> and the output in the B<perl> or the B<ddp> format
-looks very ugly.
+C<Types::Serialiser::false> and the output in the B<perl>, the B<ddp> or the
+B<yaml> format looks very ugly.
 
 =item B<-c, --color, --no-color>
 
@@ -580,6 +583,12 @@ F<exaple.json>
          }
      ]
  }
+
+ $ yajg -p id -o yaml exaple.json
+ ---
+ array:
+   - id: test
+   - id: test_2
 
 =head2 Value grep
 
@@ -758,6 +767,8 @@ Regexp example:
 =item L<Data::Dumper>
 
 =item L<Data::Printer>
+
+=item L<YAML>
 
 =item L<highlight(1)>
 
