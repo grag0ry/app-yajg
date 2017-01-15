@@ -319,7 +319,7 @@ __END__
 
 =head1 NAME
 
-B<App::yajg> - yet another json grep.
+App::yajg - yet another json grep
 
 =head1 SYNOPSIS
 
