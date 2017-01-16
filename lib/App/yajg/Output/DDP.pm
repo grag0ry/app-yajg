@@ -17,7 +17,9 @@ sub as_string {
     return Data::Printer::np($self->data,
         colored   => $self->color,
         max_depth => $self->max_depth,
-    ) . "\n";
+        multiline => (not $self->minimal),
+        sort_keys => (not $self->minimal),
+    ) . ($self->minimal ? '' : "\n");
 }
 
 1;
