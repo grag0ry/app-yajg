@@ -32,6 +32,7 @@ sub as_string {
           ->Terse(1)
           ->Sortkeys(int not $self->minimal)
           ->Useqq(1)
+          ->Deepcopy(1)
           ->Maxdepth($self->max_depth // 0)
           ->Dump()
     };

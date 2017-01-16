@@ -458,8 +458,7 @@ Convert boolean types to defined format:
 
 Maby usefull because by default all C<true> is ref to
 C<Types::Serialiser::true> and all C<false> is ref to
-C<Types::Serialiser::false> and the output in the B<perl>, the B<ddp> or the
-B<yaml> format looks very ugly.
+C<Types::Serialiser::false> and the output in some formats can be hard to read
 
 =item B<-c, --color, --no-color>
 

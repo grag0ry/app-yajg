@@ -73,7 +73,7 @@ sub change_depth {
     return $self unless $class->need_change_depth and $self->max_depth;
     local $SIG{__WARN__} = \&App::yajg::warn_without_line;
     my $VAR1;
-    eval Data::Dumper->new([$self->data])->Maxdepth($self->max_depth)->Dump();
+    eval Data::Dumper->new([$self->data])->Maxdepth($self->max_depth)->Deepcopy(1)->Dump();
     if ($@ or not defined $VAR1) {
         warn "max_depth failed: $@";
     }
