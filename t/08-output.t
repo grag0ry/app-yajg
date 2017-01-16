@@ -100,4 +100,24 @@ subtest 'yaml' => sub {
     }
 };
 
+subtest 'boolean and max_depth' => sub {
+    my $true   = decode_json('[true]')->[0];
+    my $false  = decode_json('[false]')->[0];
+    my $data   = [$true, $true, $false, $false];
+    my $output = App::yajg::Output::Json->new();
+    for (0, 1, 2, 3) {
+        my $json = $output->data($data)->max_depth($_)->change_depth->as_string;
+        my $restored = eval { decode_json($json) };
+        ok not($@), 'valid json depth ' . $_;
+        # TODO: fails to restore true, false when depth 1
+        #       but we can restore 1 or 0
+        if ($_ != 1) {
+            is_deeply $restored, $data, 'same data for depth ' . $_;
+        }
+        else {
+            is((!!$restored->[$_]), (!!$data->[$_])) for (0 .. $#$restored);
+        }
+    }
+};
+
 done_testing();
