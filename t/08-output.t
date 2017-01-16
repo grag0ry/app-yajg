@@ -110,7 +110,7 @@ subtest 'boolean and max_depth' => sub {
         my $restored = eval { decode_json($json) };
         ok not($@), 'valid json depth ' . $_;
         # TODO: fails to restore true, false when depth 1
-        #       but we can restore 1 or 0 or maybe'true' 'false' (depend on version)
+        #       but we can restore 1 or 0 or maybe 'true' 'false' (depend on version)
         if ($_ != 1) {
             is_deeply $restored, $data, 'same data for depth ' . $_;
         }
