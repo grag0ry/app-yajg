@@ -474,6 +474,10 @@ files.
 
 How deep to traverse the data (0 for all)
 
+B<WARNING> when the json booleans has same level as the --max-depth then they
+will be converted to string C<0>, C<1> or C<true>, C<false> (depends on JSON
+version)
+
 =item B<-m, --minimal>
 
 Minimize output. Supported only by B<json> and B<perl> output types.
