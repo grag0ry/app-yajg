@@ -25,7 +25,7 @@ subtest 'json' => sub {
     $output->minimal(1);
     my $out = $output->as_string;
     my $lines = () = $out =~ m/\n/g;
-    is $lines, 0, 'minimal have only one line';
+    ok (($lines == 0 or $lines == 1), 'minimal have only one or none lines');
     my $restored = eval { decode_json($out) };
     ok not($@), 'minimal makes valid json';
     is_deeply $restored, $data, 'minimal returns same data';
@@ -52,6 +52,8 @@ subtest 'perl' => sub {
 
     $output->minimal(1);
     my $out = $output->as_string;
+    my $lines = () = $out =~ m/\n/g;
+    ok (($lines == 0 or $lines == 1), 'minimal have only one or none lines');
     my $restored;
     eval '$restored = ' . $out;
     ok not($@), 'minimal makes valid perl code';
@@ -67,11 +69,16 @@ subtest 'perl' => sub {
 subtest 'ddp' => sub {
   SKIP: {
         eval { require Data::Printer };
-        skip 'Data::Printer not installed', 3 if $@;
+        skip 'Data::Printer not installed', 4 if $@;
         use_ok('App::yajg::Output::DDP');
         my $output = App::yajg::Output::DDP->new();
         isa_ok $output, 'App::yajg::Output::DDP';
         isa_ok $output, 'App::yajg::Output';
+
+        $output->minimal(1);
+        my $out = $output->as_string;
+        my $lines = () = $out =~ m/\n/g;
+        ok (($lines == 0 or $lines == 1), 'minimal have only one or none lines');
     }
 };
 
