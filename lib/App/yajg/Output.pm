@@ -72,6 +72,8 @@ sub change_depth {
     my $class = ref $self;
     return $self unless $class->need_change_depth and $self->max_depth;
     local $SIG{__WARN__} = \&App::yajg::warn_without_line;
+    # TODO: fails to restore true, false when depth and boolean at same level
+    #       but we can restore 1 or 0 or maybe 'true' 'false' (depend on version)
     my $VAR1;
     my $code = Data::Dumper->new([$self->data])->Maxdepth($self->max_depth)->Dump();
     # 2x eval to prevent problems with max depth and boolean type
