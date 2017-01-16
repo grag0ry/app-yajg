@@ -93,6 +93,7 @@ sub print {
     my $out   = $self->change_depth->as_string;
     $out = $class->highlight($out) if $self->color and $class->can_highlight;
     utf8::encode($out) if utf8::is_utf8($out);
+    $out .= "\n" unless $out =~ m/\n\z/;
     print $out;
     return $self;
 }
