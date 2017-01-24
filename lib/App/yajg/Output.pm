@@ -57,7 +57,7 @@ sub highlight {
 # Object methods
 
 # Getters/Setters
-for my $method (qw(data color minimal max_depth)) {
+for my $method (qw(data color minimal max_depth sort_keys)) {
     no strict 'refs';
     *{ __PACKAGE__ . "::$method" } = sub {
         my $self = shift;

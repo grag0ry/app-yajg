@@ -480,7 +480,12 @@ version)
 
 =item B<-m, --minimal>
 
-Minimize output. Supported only by B<json> and B<perl> output types.
+Minimize output. Does not supported by the B<yaml> output.
+
+=item B<--sort-keys, --no-sort-keys>
+
+Enable/disable sorting hash keys. By default enabled when the L</-m, --minimal>
+option is disabled.
 
 =item B<-q, --quiet>
 

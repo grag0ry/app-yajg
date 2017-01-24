@@ -18,7 +18,7 @@ sub as_string {
         colored       => $self->color,
         max_depth     => $self->max_depth,
         multiline     => (not $self->minimal),
-        sort_keys     => (not $self->minimal),
+        sort_keys     => $self->sort_keys,
         print_escapes => $self->minimal,
     );
 }

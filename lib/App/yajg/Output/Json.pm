@@ -20,8 +20,8 @@ sub as_string {
         JSON
           ->new
           ->pretty(int not $self->minimal)
+          ->canonical(int $self->sort_keys)
           ->allow_nonref
-          ->canonical
           ->encode($self->data)
     };
     if ($@) {
