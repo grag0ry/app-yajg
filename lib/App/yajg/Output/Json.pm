@@ -19,8 +19,8 @@ sub as_string {
     my $json = eval {
         JSON
           ->new
-          ->pretty(int not $self->minimal)
-          ->canonical(int $self->sort_keys)
+          ->pretty(not $self->minimal)
+          ->canonical($self->sort_keys // 0)
           ->allow_nonref
           ->encode($self->data)
     };

@@ -31,7 +31,7 @@ sub as_string {
           ->Indent(int not $self->minimal)
           ->Pair($self->minimal ? '=>' : ' => ')
           ->Terse(1)
-          ->Sortkeys(int $self->sort_keys)
+          ->Sortkeys($self->sort_keys // 0)
           ->Useperl(int not $self->minimal)
           ->Useqq(1)
           ->Deepcopy(1)
