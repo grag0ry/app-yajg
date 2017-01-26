@@ -478,6 +478,8 @@ B<WARNING> when the json booleans has same level as the --max-depth then they
 will be converted to string C<0>, C<1> or C<true>, C<false> (depends on JSON
 version)
 
+B<WARNING> can change number type to string.
+
 =item B<-m, --minimal>
 
 Minimize output. Does not supported by the B<yaml> output.
