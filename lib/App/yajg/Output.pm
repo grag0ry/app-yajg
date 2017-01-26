@@ -57,7 +57,7 @@ sub highlight {
 # Object methods
 
 # Getters/Setters
-for my $method (qw(data color minimal max_depth)) {
+for my $method (qw(data color minimal max_depth sort_keys escapes)) {
     no strict 'refs';
     *{ __PACKAGE__ . "::$method" } = sub {
         my $self = shift;
@@ -72,8 +72,13 @@ sub change_depth {
     my $class = ref $self;
     return $self unless $class->need_change_depth and $self->max_depth;
     local $SIG{__WARN__} = \&App::yajg::warn_without_line;
+    # TODO: fails to restore true, false when depth and boolean at same level
+    #       but we can restore 1 or 0 or maybe 'true' 'false' (depend on version)
     my $VAR1;
-    eval Data::Dumper->new([$self->data])->Maxdepth($self->max_depth)->Dump();
+    my $code = Data::Dumper->new([$self->data])->Maxdepth($self->max_depth)->Dump();
+    # 2x eval to prevent problems with max depth and boolean type
+    # Deepcopy has no effect when depth 1 and true/false =(
+    eval $code; eval $code;
     if ($@ or not defined $VAR1) {
         warn "max_depth failed: $@";
     }
@@ -93,6 +98,7 @@ sub print {
     my $out   = $self->change_depth->as_string;
     $out = $class->highlight($out) if $self->color and $class->can_highlight;
     utf8::encode($out) if utf8::is_utf8($out);
+    $out .= "\n" unless $out =~ m/\n\z/;
     print $out;
     return $self;
 }

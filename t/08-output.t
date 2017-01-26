@@ -10,7 +10,7 @@ use JSON;
 my $data = {
     a  => 'b',
     c  => 0,
-    d  => "\n",
+    d  => "\n\n",
     e  => q(\\'"'),
     '' => [undef, [1, 2, 3], { 1 => 2, 3 => 4 }]
 };
@@ -25,7 +25,7 @@ subtest 'json' => sub {
     $output->minimal(1);
     my $out = $output->as_string;
     my $lines = () = $out =~ m/\n/g;
-    is $lines, 0, 'minimal have only one line';
+    ok (($lines == 0 or $lines == 1), 'minimal have only one or none lines');
     my $restored = eval { decode_json($out) };
     ok not($@), 'minimal makes valid json';
     is_deeply $restored, $data, 'minimal returns same data';
@@ -50,8 +50,10 @@ subtest 'perl' => sub {
     isa_ok $output, 'App::yajg::Output';
     $output->data($data)->color(0)->max_depth(0);
 
-    $output->minimal(1);
+    $output->minimal(1)->escapes(1);
     my $out = $output->as_string;
+    my $lines = () = $out =~ m/\n/g;
+    ok (($lines == 0 or $lines == 1), 'minimal have only one or none lines');
     my $restored;
     eval '$restored = ' . $out;
     ok not($@), 'minimal makes valid perl code';
@@ -67,11 +69,16 @@ subtest 'perl' => sub {
 subtest 'ddp' => sub {
   SKIP: {
         eval { require Data::Printer };
-        skip 'Data::Printer not installed', 3 if $@;
+        skip 'Data::Printer not installed', 4 if $@;
         use_ok('App::yajg::Output::DDP');
         my $output = App::yajg::Output::DDP->new();
         isa_ok $output, 'App::yajg::Output::DDP';
         isa_ok $output, 'App::yajg::Output';
+
+        $output->minimal(1)->escapes(1);
+        my $out = $output->as_string;
+        my $lines = () = $out =~ m/\n/g;
+        ok (($lines == 0 or $lines == 1), 'minimal have only one or none lines');
     }
 };
 
@@ -90,6 +97,31 @@ subtest 'yaml' => sub {
         eval { ($restored) = YAML::Load($out) };
         ok not($@), 'valid yaml';
         is_deeply $restored, $data, 'returns same data';
+    }
+};
+
+subtest 'boolean and max_depth' => sub {
+    my $true   = decode_json('[true]')->[0];
+    my $false  = decode_json('[false]')->[0];
+    my $data   = [$true, $true, $false, $false];
+    my $output = App::yajg::Output::Json->new();
+    for (0, 1, 2, 3) {
+        my $json = $output->data($data)->max_depth($_)->change_depth->as_string;
+        my $restored = eval { decode_json($json) };
+        ok not($@), 'valid json depth ' . $_;
+        # TODO: fails to restore true, false when depth 1
+        #       but we can restore 1 or 0 or maybe 'true' 'false' (depend on version)
+        if ($_ != 1) {
+            is_deeply $restored, $data, 'same data for depth ' . $_;
+        }
+        else {
+            for (0 .. $#$restored) {
+                my $int = int(!!$data->[$_]);
+                my $str = $data->[$_] ? 'true' : 'false';
+                my $res = lc($restored->[$_]);
+                ok ($res eq $int or $res eq $str);
+            }
+        }
     }
 };
 

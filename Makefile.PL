@@ -17,7 +17,6 @@ WriteMakefile(
         'JSON'         => 0,
         'Pod::Find'    => 0,
         'Pod::Usage'   => 0,
-        'Scalar::Util' => 0,
         'Test::More'   => 0,
     },
     META_MERGE => {

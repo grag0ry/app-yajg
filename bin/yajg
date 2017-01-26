@@ -34,6 +34,7 @@ my @options = qw(
   filename!
   help|h!
   exec|e:s@
+  escapes|E!
   ignore-case|i!
   invert-match|v!
   key-pattern|p:s
@@ -43,6 +44,7 @@ my @options = qw(
   quiet|q!
   select|s:s
   select-tiny|S:s
+  sort-keys!
   substring|z!
   url-parse|u!
   value-pattern|P:s
@@ -88,16 +90,14 @@ given ($options->{'boolean'}) {
     push @hooks, \&App::yajg::Hooks::boolean_to_scalar_ref when [qw/ref 1/];
     push @hooks, \&App::yajg::Hooks::boolean_to_int when        [qw/int 2/];
     push @hooks, \&App::yajg::Hooks::boolean_to_str when        [qw/str 3/];
-    default {
-        # To prevent bug with max_depth and boolean types for json output
-        push @hooks, \&App::yajg::Hooks::boolean_to_scalar_ref
-          if $options->{'output'} ~~ [qw(json yaml)] and $options->{'max-depth'};
-    }
+    default {}
 }
 push @hooks, \&App::yajg::Hooks::uri_parse if $options->{'url-parse'};
 push @hooks, map { App::yajg::Hooks::make_code_hook($_) } @{ $options->{'exec'} || [] };
 
 $options->{'filename'} //= 1 if @ARGV > 1;
+$options->{'sort-keys'} //= not $options->{'minimal'};
+$options->{'escapes'}   //= $options->{'minimal'};
 
 my $files = @ARGV || 1;
 my $success = 0;
@@ -129,6 +129,8 @@ while (defined(my $data = App::yajg::read_next_json_file)) {
       ->data($data)
       ->color($options->{'color'})
       ->max_depth($options->{'max-depth'})
+      ->sort_keys($options->{'sort-keys'})
+      ->escapes($options->{'escapes'})
       ->minimal($options->{'minimal'})
       ->print;
 }

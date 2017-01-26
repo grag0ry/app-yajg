@@ -5,50 +5,39 @@ use warnings FATAL => 'all';
 use utf8;
 
 use Test::More;
+use JSON qw();
 
 use_ok('App::yajg::Hooks');
 
 subtest 'boolean_to_scalar_ref' => sub {
-  SKIP: {
-        eval { require Types::Serialiser };
-        skip 'Types::Serialiser not installed', 4 if $@;
-        my $true  = Types::Serialiser::true();
-        my $false = Types::Serialiser::false();
-        App::yajg::Hooks::boolean_to_scalar_ref($true);
-        App::yajg::Hooks::boolean_to_scalar_ref($false);
-        isa_ok $true,  'SCALAR', 'true becomes scalar ref';
-        isa_ok $false, 'SCALAR', 'false becomes scalar ref';
-        ok $$true,     'True ref to 1';
-        ok not($$false), 'False ref to 0';
-    }
+    my $true  = JSON::true;
+    my $false = JSON::false;
+    App::yajg::Hooks::boolean_to_scalar_ref($true);
+    App::yajg::Hooks::boolean_to_scalar_ref($false);
+    isa_ok $true,  'SCALAR', 'true becomes scalar ref';
+    isa_ok $false, 'SCALAR', 'false becomes scalar ref';
+    ok $$true,     'True ref to 1';
+    ok not($$false), 'False ref to 0';
     done_testing();
 };
 
 subtest 'boolean_to_int' => sub {
-  SKIP: {
-        eval { require Types::Serialiser };
-        skip 'Types::Serialiser not installed', 2 if $@;
-        my $true  = Types::Serialiser::true();
-        my $false = Types::Serialiser::false();
-        App::yajg::Hooks::boolean_to_int($true);
-        App::yajg::Hooks::boolean_to_int($false);
-        is $true,  1, 'True is 1';
-        is $false, 0, 'False is 0';
-    }
+    my $true  = JSON::true;
+    my $false = JSON::false;
+    App::yajg::Hooks::boolean_to_int($true);
+    App::yajg::Hooks::boolean_to_int($false);
+    is $true,  1, 'True is 1';
+    is $false, 0, 'False is 0';
     done_testing();
 };
 
 subtest 'boolean_to_str' => sub {
-  SKIP: {
-        eval { require Types::Serialiser };
-        skip 'Types::Serialiser not installed', 2 if $@;
-        my $true  = Types::Serialiser::true();
-        my $false = Types::Serialiser::false();
-        App::yajg::Hooks::boolean_to_str($true);
-        App::yajg::Hooks::boolean_to_str($false);
-        is $true,  'true', 'True';
-        is $false, 'false', 'False';
-    }
+    my $true  = JSON::true;
+    my $false = JSON::false;
+    App::yajg::Hooks::boolean_to_str($true);
+    App::yajg::Hooks::boolean_to_str($false);
+    is $true,  'true',  'True';
+    is $false, 'false', 'False';
     done_testing();
 };
 
@@ -133,39 +122,6 @@ subtest 'make_code_hook' => sub {
     my $expected = 'ЭЭЫЫЫ';
     $hook->($string);
     is $string, $expected;
-    done_testing();
-};
-
-subtest '_is_bool' => sub {
-    my @other = (undef, 1, \0, \1, [], {}, sub { }, qr//);
-    my $tests = @other + 2;
-  SKIP: {
-        eval { require Types::Serialiser };
-        skip 'Types::Serialioser not installed', $tests if $@;
-        my @bool = (Types::Serialiser::true(), Types::Serialiser::false());
-        ok App::yajg::Hooks::_is_bool($_)  for @bool;
-        ok !App::yajg::Hooks::_is_bool($_) for @other;
-    }
-  SKIP: {
-        eval { require JSON::XS::Boolean };
-        skip 'JSON::XS::Boolean not installed', $tests if $@;
-        my @bool = (
-            bless(\(my $x = 0), 'JSON::XS::Boolean'),
-            bless(\(my $y = 1), 'JSON::XS::Boolean')
-        );
-        ok App::yajg::Hooks::_is_bool($_)  for @bool;
-        ok !App::yajg::Hooks::_is_bool($_) for @other;
-    }
-  SKIP: {
-        eval { require JSON::PP::Boolean };
-        skip 'JSON::PP::Boolean not installed', $tests if $@;
-        my @bool = (
-            bless(\(my $x = 0), 'JSON::PP::Boolean'),
-            bless(\(my $y = 1), 'JSON::PP::Boolean')
-        );
-        ok App::yajg::Hooks::_is_bool($_)  for @bool;
-        ok !App::yajg::Hooks::_is_bool($_) for @other;
-    }
     done_testing();
 };
 
