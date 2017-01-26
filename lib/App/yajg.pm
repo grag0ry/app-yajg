@@ -324,9 +324,9 @@ App::yajg - yet another json grep
 
 =head1 SYNOPSIS
 
-B<yajg> [B<-chimquvz>]
+B<yajg> [B<-cEhimquvz>]
 [B<-p> F<key_pattern>] [B<-P> F<value_pattern>] [B<-s> F<select_path>] [B<-S> F<select_path>]
-[B<-o> F<output_format>] [B<-b> F<boolean_type>] [B<-d> F<depth>]
+[B<-o> F<output_format>] [B<-b> F<boolean_type>] [B<-d> F<depth>] [B<--sort-keys>]
 [B<-e> F<code>]
 [F<files>]
 
@@ -486,6 +486,12 @@ Minimize output. Does not supported by the B<yaml> output.
 
 Enable/disable sorting hash keys. By default enabled when the L</-m, --minimal>
 option is disabled.
+
+=item B<-E, --escapes, --no-escapes>
+
+Print non-printable chars as "\n", "\t", etc. By default enabled when the
+L</-m, --minimal> option is enabled. For B<json> output always enabled (JSON
+format requires to escape this chars)
 
 =item B<-q, --quiet>
 

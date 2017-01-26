@@ -17,7 +17,7 @@ sub as_string {
     my $self = shift;
     local $SIG{__WARN__} = \&App::yajg::warn_without_line;
     no warnings 'redefine';
-    local *Data::Dumper::qquote = $self->minimal
+    local *Data::Dumper::qquote = $self->escapes
       ? \&Data::Dumper::qquote
       : sub {
         local $_ = shift;
@@ -32,7 +32,7 @@ sub as_string {
           ->Pair($self->minimal ? '=>' : ' => ')
           ->Terse(1)
           ->Sortkeys($self->sort_keys // 0)
-          ->Useperl(int not $self->minimal)
+          ->Useperl(int not $self->escapes)
           ->Useqq(1)
           ->Deepcopy(1)
           ->Maxdepth($self->max_depth // 0)

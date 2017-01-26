@@ -10,7 +10,7 @@ use JSON;
 my $data = {
     a  => 'b',
     c  => 0,
-    d  => "\n",
+    d  => "\n\n",
     e  => q(\\'"'),
     '' => [undef, [1, 2, 3], { 1 => 2, 3 => 4 }]
 };
@@ -50,7 +50,7 @@ subtest 'perl' => sub {
     isa_ok $output, 'App::yajg::Output';
     $output->data($data)->color(0)->max_depth(0);
 
-    $output->minimal(1);
+    $output->minimal(1)->escapes(1);
     my $out = $output->as_string;
     my $lines = () = $out =~ m/\n/g;
     ok (($lines == 0 or $lines == 1), 'minimal have only one or none lines');
@@ -75,7 +75,7 @@ subtest 'ddp' => sub {
         isa_ok $output, 'App::yajg::Output::DDP';
         isa_ok $output, 'App::yajg::Output';
 
-        $output->minimal(1);
+        $output->minimal(1)->escapes(1);
         my $out = $output->as_string;
         my $lines = () = $out =~ m/\n/g;
         ok (($lines == 0 or $lines == 1), 'minimal have only one or none lines');

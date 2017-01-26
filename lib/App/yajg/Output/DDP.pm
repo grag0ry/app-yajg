@@ -19,7 +19,7 @@ sub as_string {
         max_depth      => $self->max_depth,
         multiline      => (not $self->minimal),
         sort_keys      => $self->sort_keys,
-        print_escapes  => $self->minimal,
+        print_escapes  => $self->escapes,
         hash_separator => ' => ',
     );
 }
