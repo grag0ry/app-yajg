@@ -9,7 +9,7 @@ use utf8;
 use Data::Dumper;
 use JSON qw();
 
-our $VERSION = '0.19';
+our $VERSION = '0.20';
 
 sub MAX_RECURSION () {300}
 

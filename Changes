@@ -1,3 +1,14 @@
+0.20 -- Thu, 26 Jan 2017 16:12:46 +0300
+  [CHANGES]
+    * --escapes option
+    * --sort-keys option
+    * --minimal option now supports by ddp
+    * add hash separator for ddp output
+    * add deepcopy for perl output (booleans without refs to $VAR1)
+
+  [BUGFIXES]
+    * fix bug with --max-depth and booleans
+
 0.19 -- Mon, 16 Jan 2017 01:56:20 +0300
   [CHANGES]
     * add yaml output format
